@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { FINISHES } from './finishes'
-import { CAR, bodyGeo, glassGeo, halfWidthAt, roundedPlate } from './Car'
+import { CAR, bodyGeo, glassGeo, halfWidthAt, rimGeo, roundedPlate, tyreGeo } from './Car'
 import { perfTier, prefersReducedMotion } from '../../lib/device'
 
 /** Metallic flake: a normal map of tiny randomly tilted facets. Without it a
@@ -29,21 +29,23 @@ function flakeNormal(size = 256) {
   return tex
 }
 
+/** One spoke, in wheel units: hub end at 0.1, rim end at 0.35. */
 function spokeGeo() {
   const s = new THREE.Shape()
-  s.moveTo(0.19, -0.15)
-  s.lineTo(0.9, -0.085)
-  s.quadraticCurveTo(0.98, 0, 0.9, 0.085)
-  s.lineTo(0.19, 0.15)
-  s.quadraticCurveTo(0.12, 0, 0.19, -0.15)
+  s.moveTo(0.1, -0.072)
+  s.quadraticCurveTo(0.22, -0.052, 0.34, -0.044)
+  s.quadraticCurveTo(0.368, 0, 0.34, 0.044)
+  s.quadraticCurveTo(0.22, 0.052, 0.1, 0.072)
+  s.quadraticCurveTo(0.06, 0, 0.1, -0.072)
   const g = new THREE.ExtrudeGeometry(s, {
-    depth: 0.16,
+    depth: 0.055,
     bevelEnabled: true,
-    bevelThickness: 0.035,
-    bevelSize: 0.035,
+    bevelThickness: 0.016,
+    bevelSize: 0.016,
     bevelSegments: 3,
-    curveSegments: 8,
+    curveSegments: 10,
   })
+  g.translate(0, 0, -0.0275)
   g.computeVertexNormals()
   return g
 }
@@ -67,8 +69,13 @@ export default function Scene({
   const look = useRef(new THREE.Vector3(0, 0.6, 0))
   const lookTarget = useRef(new THREE.Vector3(0, 0.6, 0))
 
-  const seg = tier === 'low' ? 16 : tier === 'mid' ? 24 : 36
+  const seg = tier === 'low' ? 18 : tier === 'mid' ? 28 : 44
   const spoke = useMemo(() => spokeGeo(), [])
+  const tyre = useMemo(() => tyreGeo(seg), [seg])
+  const rim = useMemo(() => rimGeo(seg), [seg])
+  // render-scope finish index for the parts that are a flat colour rather than
+  // the interpolated paint (caliper, hub ring). The parent re-renders on commit.
+  const fi = Math.max(0, Math.min(FINISHES.length - 1, deck.i))
   const flake = useMemo(() => flakeNormal(tier === 'low' ? 128 : 256), [tier])
   const body = useMemo(() => bodyGeo(), [])
   const glass = useMemo(() => glassGeo(), [])
@@ -127,13 +134,16 @@ export default function Scene({
   }, [])
 
   // p, camX, camY, camZ, lookX, lookY, lookZ
+  // The product is the wheel, so the wheel is the subject and the car is what
+  // it is bolted to. Only the first station shows the whole vehicle, and it
+  // shows it from far enough away to be a silhouette rather than a study.
   const CAM: [number, number, number, number, number, number, number][] = [
     [0.0, -9.8, 2.35, 9.6, 0.05, -0.25, 0],
-    [0.22, -9.8, 0.95, 2.1, 0, 0.6, 0],
-    [0.44, -2.1, 0.58, 3.2, -1.48, 0.52, 0.9],
-    [0.66, 6.8, 1.25, 6.4, 0.4, 0.66, 0],
-    [0.85, 8.8, 0.72, -2.2, 0.6, 0.55, 0],
-    [1.0, -8.2, 2.9, 8.2, -0.2, 0.72, 0],
+    [0.2, -3.05, 0.62, 2.95, -1.48, 0.5, 0.95],
+    [0.4, -1.05, 0.52, 2.55, -1.48, 0.5, 0.95],
+    [0.58, 4.85, 0.62, 3.15, 3.55, 0.53, 1.5],
+    [0.76, 2.15, 1.05, 3.55, 1.4, 0.52, 0.95],
+    [1.0, -7.6, 1.85, 8.2, -0.3, 0.35, 0],
   ]
 
   useFrame((_, dt) => {
@@ -194,37 +204,74 @@ export default function Scene({
     camera.lookAt(look.current)
   })
 
-  // outer radius must land just inside the arch cut into the body outline
+  /**
+   * A wheel you cannot see through. The old one was a torus with an open-ended
+   * cylinder behind it, so between the spokes you looked straight out at the
+   * background: the single thing that made it read as a toy. Now there is a
+   * barrel, a solid well, a brake disc and a caliper back there, which is what
+   * is actually behind a spoke on a car.
+   */
   const Wheel = ({ x, z }: { x: number; z: number }) => (
     <group position={[x, CAR.WHEEL_R, z]} rotation={[0, z > 0 ? 0 : Math.PI, 0]}>
-      {/* low profile, so most of what you see is the wheel and not the rubber */}
-      <mesh>
-        <torusGeometry args={[0.442, 0.062, tier === 'low' ? 10 : 16, seg]} />
-        <meshStandardMaterial color="#0d0d0e" roughness={0.95} metalness={0.02} />
+      <mesh geometry={tyre}>
+        <meshStandardMaterial color="#0d0d0e" roughness={0.96} metalness={0.02} />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.372, 0.372, 0.2, seg, 1, true]} />
-        <meshStandardMaterial color="#37393c" roughness={0.55} metalness={0.7} side={THREE.DoubleSide} />
+      {/* barrel, closed at the back */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.03]}>
+        <cylinderGeometry args={[0.352, 0.352, 0.19, seg, 1, true]} />
+        <meshStandardMaterial color="#2b2d30" roughness={0.62} metalness={0.6} side={THREE.BackSide} />
       </mesh>
-      <group position={[0, 0, 0.055]}>
-        <mesh material={paint}>
-          <torusGeometry args={[0.375, 0.026, 10, seg]} />
-        </mesh>
-        {Array.from({ length: 5 }, (_, i) => (
+      <mesh position={[0, 0, -0.125]} rotation={[0, 0, 0]}>
+        <circleGeometry args={[0.352, seg]} />
+        <meshStandardMaterial color="#141618" roughness={0.85} />
+      </mesh>
+      {/* brake disc and caliper, seen between the spokes */}
+      <mesh position={[0, 0, -0.055]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.245, 0.245, 0.022, seg]} />
+        <meshStandardMaterial color="#7e838a" roughness={0.42} metalness={0.85} />
+      </mesh>
+      <mesh position={[0, 0, -0.056]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.1, 0.1, 0.03, seg]} />
+        <meshStandardMaterial color="#2a2c2f" roughness={0.6} metalness={0.7} />
+      </mesh>
+      <mesh position={[-0.2, 0.13, -0.055]} rotation={[0, 0, 0.6]}>
+        <boxGeometry args={[0.075, 0.14, 0.085]} />
+        <meshStandardMaterial color={FINISHES[fi].accent} roughness={0.45} metalness={0.5} />
+      </mesh>
+
+      {/* the face: lip, five spokes, hub */}
+      <mesh geometry={rim} material={paint} />
+      {Array.from({ length: 5 }, (_, k) => (
+        <mesh
+          key={k}
+          geometry={spoke}
+          material={paint}
+          rotation={[0, 0, (k / 5) * Math.PI * 2 + 0.31]}
+          position={[0, 0, 0.012]}
+        />
+      ))}
+      <mesh position={[0, 0, 0.055]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.088, 0.082, 0.03, seg]} />
+        <meshStandardMaterial color="#24262a" roughness={0.35} metalness={0.9} />
+      </mesh>
+      <mesh position={[0, 0, 0.071]}>
+        <ringGeometry args={[0.03, 0.045, 20]} />
+        <meshBasicMaterial color={FINISHES[fi].accent} />
+      </mesh>
+      {/* lug bolts */}
+      {Array.from({ length: 5 }, (_, k) => {
+        const a = (k / 5) * Math.PI * 2
+        return (
           <mesh
-            key={i}
-            geometry={spoke}
-            material={paint}
-            rotation={[0, 0, (i / 5) * Math.PI * 2]}
-            position={[0, 0, -0.02]}
-            scale={[0.39, 0.62, 0.34]}
-          />
-        ))}
-        <mesh position={[0, 0, 0.035]}>
-          <cylinderGeometry args={[0.085, 0.085, 0.035, seg]} />
-          <meshStandardMaterial color="#26282b" roughness={0.4} metalness={0.9} />
-        </mesh>
-      </group>
+            key={k}
+            position={[Math.cos(a) * 0.135, Math.sin(a) * 0.135, 0.05]}
+            rotation={[Math.PI / 2, 0, 0]}
+          >
+            <cylinderGeometry args={[0.019, 0.019, 0.024, 6]} />
+            <meshStandardMaterial color="#585c61" roughness={0.3} metalness={1} />
+          </mesh>
+        )
+      })}
     </group>
   )
 
@@ -369,39 +416,9 @@ export default function Scene({
         <Wheel x={CAR.AXLE_R} z={-(CAR.HALF - 0.02)} />
       </group>
 
-      {/* the wheel we sell, standing next to the car it belongs to */}
-      <group position={[3.6, 0.71, -1.5]} rotation={[0, -0.5, 0]}>
-        <mesh>
-          <torusGeometry args={[0.6, 0.085, tier === 'low' ? 8 : 14, seg]} />
-          <meshStandardMaterial color="#0d0d0e" roughness={0.95} />
-        </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.5, 0.5, 0.24, seg, 1, true]} />
-          <meshStandardMaterial color="#37393c" roughness={0.55} metalness={0.7} side={THREE.DoubleSide} />
-        </mesh>
-        <group position={[0, 0, 0.07]}>
-          <mesh material={paint}>
-            <torusGeometry args={[0.505, 0.032, 10, seg]} />
-          </mesh>
-          {Array.from({ length: 5 }, (_, i) => (
-            <mesh
-              key={i}
-              geometry={spoke}
-              material={paint}
-              rotation={[0, 0, (i / 5) * Math.PI * 2 + 0.3]}
-              position={[0, 0, -0.02]}
-              scale={[0.53, 0.84, 0.4]}
-            />
-          ))}
-          <mesh position={[0, 0, 0.03]}>
-            <cylinderGeometry args={[0.07, 0.07, 0.035, seg]} />
-            <meshStandardMaterial color="#26282b" roughness={0.4} metalness={0.9} />
-          </mesh>
-          <instancedMesh ref={lugs} args={[undefined, undefined, 5]} frustumCulled={false} scale={0.26}>
-            <cylinderGeometry args={[0.055, 0.055, 0.07, 6]} />
-            <meshStandardMaterial color="#5b5e62" metalness={1} roughness={0.28} />
-          </instancedMesh>
-        </group>
+      {/* the wheel we sell, leaning against the car it belongs to */}
+      <group position={[3.55, 0.53, 1.5]} rotation={[0, -0.62, 0.06]} scale={1.02}>
+        <Wheel x={0} z={0} />
       </group>
     </>
   )

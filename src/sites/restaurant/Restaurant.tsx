@@ -3,6 +3,8 @@ import { Canvas } from '@react-three/fiber'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Material from './Material'
+import Food from './Food'
+import Plate, { useFoodPhotos } from './Plate'
 import { DISHES, RCOPY } from './dishes'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import {
@@ -58,6 +60,9 @@ export default function Restaurant() {
   const [i, setI] = useState(0)
   const [loop, setLoop] = useState<'always' | 'never'>('always')
   const deck = useMemo(() => ({ i: 0, t: 0 }), [])
+  const progress = useMemo(() => ({ p: 0 }), [])
+  // real photography if it has been supplied, the procedural plate if not
+  const photos = useFoodPhotos()
   const reduced = prefersReducedMotion()
   // this site is nothing but a shader, so float precision is a hard requirement
   const use3D = canRender3D() && hasHighpFragment() && perfTier() !== 'low'
@@ -90,9 +95,11 @@ export default function Restaurant() {
     let w = node.clientWidth || 390
     const rtl = t.dir === 'rtl' ? -1 : 1
 
-    const paint = (frac: number) => {
-      deck.t = frac
-      track.style.transform = `translateX(${-(deck.i + frac * rtl) * 100 * rtl}%)`
+    // Position is always index + offset, and the index is the React state. On
+    // release we commit the index first and rewrite the offset so the pixels do
+    // not move, then relax the offset to zero. Nothing can end up a dish apart.
+    const paint = () => {
+      track.style.transform = `translateX(${-(deck.i + deck.t * rtl) * 100 * rtl}%)`
     }
 
     const down = (e: PointerEvent) => {
@@ -107,7 +114,8 @@ export default function Restaurant() {
       if (e.pointerId !== id) return
       let frac = ((startX - e.clientX) / (w * 0.72)) * rtl
       if ((deck.i === 0 && frac < 0) || (deck.i === DISHES.length - 1 && frac > 0)) frac *= 0.3
-      paint(Math.max(-1, Math.min(1, frac)))
+      deck.t = Math.max(-1, Math.min(1, frac))
+      paint()
     }
     const up = (e: PointerEvent) => {
       if (e.pointerId !== id) return
@@ -120,17 +128,27 @@ export default function Restaurant() {
       const commit = Math.abs(deck.t) > 0.28
       const dir = deck.t > 0 ? 1 : -1
       const next = Math.max(0, Math.min(DISHES.length - 1, deck.i + (commit ? dir : 0)))
+      const moved = next - deck.i
+
+      // commit the index, then shift the offset by the same amount in the other
+      // direction so the frame is pixel identical, then let the offset relax
+      deck.i = next
+      deck.t -= moved
+      setI(next)
+      paint()
+
       const o = { v: deck.t }
       gsap.to(o, {
-        v: next === deck.i ? 0 : dir,
+        v: 0,
         duration: reduced ? 0 : 0.72,
         ease: 'simmer',
-        onUpdate: () => paint(o.v),
+        onUpdate: () => {
+          deck.t = o.v
+          paint()
+        },
         onComplete: () => {
-          deck.i = next
           deck.t = 0
-          setI(next)
-          paint(0)
+          paint()
         },
       })
       if (navigator.vibrate && commit) navigator.vibrate(8)
@@ -140,7 +158,7 @@ export default function Restaurant() {
     node.addEventListener('pointermove', move)
     node.addEventListener('pointerup', up)
     node.addEventListener('pointercancel', up)
-    paint(0)
+    paint()
     return () => {
       node.removeEventListener('pointerdown', down)
       node.removeEventListener('pointermove', move)
@@ -175,6 +193,15 @@ export default function Restaurant() {
         ease: 'none',
         scrollTrigger: { trigger: '[data-hero-sec]', start: 'top top', end: '65% top', scrub: true },
       })
+      ScrollTrigger.create({
+        trigger: root.current!,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: true,
+        onUpdate: (self) => {
+          progress.p = self.progress
+        },
+      })
       // the swipe surface only exists while the deck is on screen, otherwise it
       // would sit invisibly over the menu list and eat every tap
       ScrollTrigger.create({
@@ -206,14 +233,32 @@ export default function Restaurant() {
       <div className="pointer-events-none fixed inset-0 z-0">
         {use3D ? (
           <Suspense fallback={<StillWall deep={hex(d.deep)} lit={hex(d.lit)} />}>
-            <Canvas frameloop={loop} dpr={dprCap()} gl={{ antialias: false }}>
-              <Material deck={deck} />
+            <Canvas
+              frameloop={loop}
+              dpr={dprCap()}
+              shadows
+              gl={{ antialias: true }}
+              camera={{ fov: 34, position: [0, 5.4, 7.9], near: 0.1, far: 60 }}
+            >
+              {/* the shader wall is the backdrop of the photograph now, not the
+                  photograph. It draws first, ignores depth, and the plate is lit
+                  in front of it. */}
+              <group renderOrder={-1}>
+                <Material deck={deck} />
+              </group>
+              {!photos && <Food deck={deck} progress={progress} />}
             </Canvas>
           </Suspense>
         ) : (
           <StillWall deep={hex(d.deep)} lit={hex(d.lit)} />
         )}
       </div>
+
+      {photos && (
+        <div className="pointer-events-none fixed inset-0 z-[5]">
+          <Plate index={i} deck={deck} progress={progress} />
+        </div>
+      )}
 
       <div
         className="pointer-events-none fixed inset-0 z-[15]"
@@ -364,7 +409,7 @@ export default function Restaurant() {
                     setI(k)
                     if (cards.current) {
                       const rtl = t.dir === 'rtl' ? -1 : 1
-                      cards.current.style.transform = `translateX(${-k * 100 * rtl}%)`
+                      cards.current.style.transform = `translateX(${-(k + deck.t * rtl) * 100 * rtl}%)`
                     }
                   }}
                   className="flex min-h-[62px] w-full items-baseline gap-3 py-3 text-start active:opacity-70"

@@ -149,4 +149,51 @@ export function halfWidthAt(x: number, y: number) {
   return HALF * plan * tumble
 }
 
+/**
+ * Tyre as a lathe, not a torus.
+ *
+ * A torus is a doughnut: circular in section, so it has a visible hole and no
+ * flat tread. A tyre is a flat band across the tread, a shoulder radius, then a
+ * near-vertical sidewall dropping to the bead. Revolved around Y here and
+ * rotated onto the Z axis by the caller.
+ */
+export function tyreGeo(seg: number) {
+  const p: THREE.Vector2[] = [
+    new THREE.Vector2(0.352, -0.108),
+    new THREE.Vector2(0.404, -0.112),
+    new THREE.Vector2(0.452, -0.108),
+    new THREE.Vector2(0.487, -0.09),
+    new THREE.Vector2(0.502, -0.058),
+    new THREE.Vector2(0.506, -0.02),
+    new THREE.Vector2(0.506, 0.02),
+    new THREE.Vector2(0.502, 0.058),
+    new THREE.Vector2(0.487, 0.09),
+    new THREE.Vector2(0.452, 0.108),
+    new THREE.Vector2(0.404, 0.112),
+    new THREE.Vector2(0.352, 0.108),
+  ]
+  const g = new THREE.LatheGeometry(p, seg)
+  g.rotateX(Math.PI / 2)
+  g.computeVertexNormals()
+  return g
+}
+
+/** Wheel face: dished centre, five spokes, a proper outer lip. */
+export function rimGeo(seg: number) {
+  const p: THREE.Vector2[] = [
+    new THREE.Vector2(0.09, 0.06),
+    new THREE.Vector2(0.2, 0.05),
+    new THREE.Vector2(0.29, 0.028),
+    new THREE.Vector2(0.345, -0.005),
+    new THREE.Vector2(0.372, -0.03),
+    new THREE.Vector2(0.378, -0.062),
+    new THREE.Vector2(0.372, -0.09),
+    new THREE.Vector2(0.352, -0.1),
+  ]
+  const g = new THREE.LatheGeometry(p, seg)
+  g.rotateX(Math.PI / 2)
+  g.computeVertexNormals()
+  return g
+}
+
 export const CAR = { W, HALF, NOSE, TAIL, ROOF, AXLE_F: -1.48, AXLE_R: 1.4, WHEEL_R: 0.52 }
