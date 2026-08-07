@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# capture output from the dev QA harness
+shots/
+.playwright-mcp/
+/*.png
+dbg.mjs
+tsconfig.tsbuildinfo
