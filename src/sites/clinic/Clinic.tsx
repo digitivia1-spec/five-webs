@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Breath from './Breath'
@@ -8,12 +7,29 @@ import Booking from './Booking'
 import { COPY, type Lang } from './copy'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const INK = '#2a2c27'
 const SAGE = '#5d6f58'
 const PAPER = '#f6f2e9'
+
+const theme = (lang: Lang): Theme => ({
+  bg: PAPER,
+  panel: '#fbf8f1',
+  ink: INK,
+  dim: 'rgba(42,44,39,0.66)',
+  line: 'rgba(42,44,39,0.16)',
+  accent: SAGE,
+  accentInk: PAPER,
+  display: lang === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'Fraunces', serif",
+  body: "'IBM Plex Sans Arabic', sans-serif",
+  mono: lang === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'JetBrains Mono', monospace",
+  caps: false,
+  dir: lang === 'ar' ? 'rtl' : 'ltr',
+})
 
 export default function Clinic() {
   const [lang, setLang] = useState<Lang>('en')
@@ -22,6 +38,7 @@ export default function Clinic() {
   const reduced = prefersReducedMotion()
   const use3D = canRender3D() && perfTier() !== 'low'
   const t = COPY[lang]
+  const tk = useMemo(() => theme(lang), [lang])
 
   const root = useRef<HTMLDivElement>(null)
   const pulse = useRef<HTMLSpanElement>(null)
@@ -141,30 +158,29 @@ export default function Clinic() {
         )}
       </div>
 
-      <div className="relative z-20">
-        <header
-          className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 pb-5 pt-[calc(0.9rem+var(--safe-t))]"
-          style={{
-            background: 'linear-gradient(180deg, #f6f2e9 0%, rgba(246,242,233,0.86) 55%, rgba(246,242,233,0) 100%)',
-            paddingInlineStart: 'calc(1.25rem + var(--safe-l))',
-            paddingInlineEnd: 'calc(1.25rem + var(--safe-r))',
-          }}
-        >
-          <Link
-            to="/"
-            className="-m-3 flex min-h-[44px] items-center p-3 text-[17px] tracking-tight"
+      <Cursor t={tk} />
+
+      <Header
+        t={tk}
+        ease="breath"
+        brand={
+          <span
+            className="text-[17px] tracking-tight"
             style={{ fontFamily: lang === 'ar' ? undefined : "'Fraunces', serif" }}
           >
             {t.brand}
-          </Link>
-          <div className="flex items-center gap-1 text-[11px]">
+          </span>
+        }
+        nav={t.nav}
+        right={
+          <div className="flex items-center">
             {(['en', 'ar'] as const).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setLang(l)}
                 aria-pressed={lang === l}
-                className={`min-h-[44px] min-w-[44px] px-2 font-mono uppercase tracking-[0.2em] transition-colors duration-700 ${
+                className={`min-h-[44px] min-w-[40px] font-mono text-[11px] uppercase tracking-[0.2em] transition-colors duration-700 ${
                   lang === l ? 'text-[#2a2c27]' : 'text-[#2a2c27]/35'
                 }`}
               >
@@ -172,8 +188,10 @@ export default function Clinic() {
               </button>
             ))}
           </div>
-        </header>
+        }
+      />
 
+      <div className="relative z-20">
         <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]">
           <p
             data-hero-slow
@@ -213,7 +231,11 @@ export default function Clinic() {
         <span data-after-hero />
 
         <Panel k={t.s1k} title={t.s1t} body={t.s1b} lang={lang} />
+        <div className="relative z-40" style={{ background: PAPER }}>
+          <Marquee t={tk} items={t.marquee} speed={30} />
+        </div>
         <Panel k={t.s2k} title={t.s2t} body={t.s2b} lang={lang} align="end" />
+        <Stats t={tk} title={t.statsTitle} items={t.stats as [string, string, string][]} />
         <Panel k={t.s3k} title={t.s3t} body={t.s3b} lang={lang} />
 
         <section ref={bookRef} className="relative px-5 pb-[calc(7rem+var(--safe-b))] pt-[10dvh]">
@@ -238,7 +260,27 @@ export default function Clinic() {
             {t.footer}
           </p>
         </section>
+
+        <Reviews
+          t={tk}
+          title={t.revTitle}
+          score={lang === 'ar' ? '٤٫٩' : '4.9'}
+          count={t.revCount}
+          items={t.reviews}
+        />
+        <Faq t={tk} title={t.faqTitle} items={t.faq as [string, string][]} />
       </div>
+
+      <Footer
+        t={tk}
+        wordmark={t.brand}
+        blurb={t.fBlurb}
+        cols={t.cols}
+        socials={t.socials}
+        legal={t.legal}
+        newsletterLabel={t.nlLabel}
+        newsletterCta={t.nlCta}
+      />
 
       <div
         data-cta

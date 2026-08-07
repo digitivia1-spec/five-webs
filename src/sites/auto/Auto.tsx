@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
@@ -8,11 +7,27 @@ import Wheel from './Wheel'
 import { FINISHES } from './finishes'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 
 const SHOP = '#121315'
 const LIGHT = '#e7e9ec'
+
+const T: Theme = {
+  bg: SHOP,
+  panel: '#191b1e',
+  ink: LIGHT,
+  dim: 'rgba(231,233,236,0.66)',
+  line: 'rgba(231,233,236,0.16)',
+  accent: '#ff5a3c',
+  accentInk: '#121315',
+  display: "'Saira Condensed', sans-serif",
+  body: "'Archivo', sans-serif",
+  mono: "'JetBrains Mono', monospace",
+  caps: true,
+}
 
 export default function Auto() {
   const deck = useMemo(() => ({ i: 1, t: 0 }), [])
@@ -202,30 +217,38 @@ export default function Auto() {
         }}
       />
 
-      <div className="relative z-30">
-        <header
-          className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 pb-6 pt-[calc(0.9rem+var(--safe-t))]"
-          style={{
-            background: 'linear-gradient(180deg,#121315 0%,#121315 42%,rgba(18,19,21,0) 100%)',
-            paddingInlineStart: 'calc(1.25rem + var(--safe-l))',
-            paddingInlineEnd: 'calc(1.25rem + var(--safe-r))',
-          }}
-        >
-          <Link
-            to="/"
-            className="-m-3 flex min-h-[44px] items-center p-3 text-[15px] font-black uppercase tracking-[0.24em]"
+      <Cursor t={T} />
+
+      <Header
+        t={T}
+        ease="torque"
+        brand={
+          <span
+            className="text-[15px] font-black uppercase tracking-[0.24em]"
             style={{ fontFamily: "'Saira Condensed', sans-serif" }}
           >
             Torque
-          </Link>
+          </span>
+        }
+        nav={[
+          { label: 'The wheel', href: '#', meta: '20 in' },
+          { label: 'Finishes', href: '#', meta: 'Five' },
+          { label: 'Fitment', href: '#' },
+          { label: 'Forging', href: '#' },
+          { label: 'Dealers', href: '#', meta: '34' },
+          { label: 'Configure', href: '#' },
+        ]}
+        right={
           <span
-            className="font-mono text-[10px] uppercase tracking-[0.22em] transition-colors duration-300"
+            className="px-2 font-mono text-[10px] uppercase tracking-[0.22em] transition-colors duration-300"
             style={{ color: f.accent }}
           >
             {f.code}
           </span>
-        </header>
+        }
+      />
 
+      <div className="relative z-30">
         <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]">
           <p
             data-fast
@@ -259,6 +282,21 @@ export default function Auto() {
             and that is the part you have to see moving.
           </p>
         </section>
+
+        <div className="relative z-40" style={{ background: SHOP }}>
+          <Marquee
+            t={T}
+            items={[
+              '8,000 tonnes',
+              'Forged monobloc',
+              '1.4 M fatigue cycles',
+              'Nine week build',
+              'TÜV approved',
+              'One part number',
+            ]}
+            speed={54}
+          />
+        </div>
 
         <Panel
           k="THE CASTING"
@@ -369,6 +407,43 @@ export default function Auto() {
           </ul>
         </section>
 
+        <Stats
+          t={T}
+          title="The numbers that matter"
+          items={[
+            ['8.4', 'kg', 'Per wheel, 20 x 9.5. A cast wheel this size is eleven.'],
+            ['1.4', 'M', 'Cornering fatigue cycles before the test was stopped, not failed.'],
+            ['9', 'wks', 'From order to crate. Forging is booked in batches, not held in stock.'],
+            ['34', 'fitters', 'Dealers who will mount and balance these without arguing about it.'],
+          ]}
+        />
+
+        <Reviews
+          t={T}
+          title="From owners"
+          score="4.9"
+          count="207 sets"
+          items={[
+            { who: 'D. Marchetti', where: 'Set of four, 2 years', stars: 5, body: 'Kerbed one on a Tuesday. They refinished it in Satin bronze and it matches the other three exactly.' },
+            { who: 'P. Oyelaran', where: 'Set of four, 8 months', stars: 5, body: 'The flake in Ember is not a photograph trick. It moves when you walk past it.' },
+            { who: 'T. Kaminski', where: 'Set of four, 3 years', stars: 5, body: 'Unsprung weight dropped 10 kg across the car and the ride got better, not worse.' },
+            { who: 'A. Beaumont', where: 'Set of four, 1 year', stars: 4, body: 'Nine weeks meant ten. They told me at week seven rather than letting me find out.' },
+          ]}
+        />
+
+        <Faq
+          t={T}
+          title="Fitment and finish"
+          items={[
+            ['Will they fit my car?', 'Tell us the model, year and brake package and we will confirm or refuse. We would rather lose the sale than sell you a wheel that fouls a caliper.'],
+            ['Can I mix finishes?', 'No. Four wheels, one finish. Two sprays from different batches never match under sodium light and you would see it.'],
+            ['What happens if I kerb one?', 'Send it back. Refinishing is £180 a wheel including the return freight, and it comes back from the same booth as the original.'],
+            ['Is Satin bronze fragile?', 'It has no clearcoat, so it marks more easily than the others and it patinates. That is the trade you are making.'],
+            ['Do they come with TPMS?', 'Sensors are fitted if you send us yours, or we supply new ones at cost. The valve is a straight metal stem either way.'],
+            ['Why only 20 inch?', 'Because one part number means one die, one test programme and one stock of blanks. Two sizes would double all three and improve nothing.'],
+          ]}
+        />
+
         <section className="relative flex min-h-[92dvh] flex-col justify-end px-5 pb-[calc(9.5rem+var(--safe-b))]">
           <div data-fast>
             <p
@@ -393,8 +468,24 @@ export default function Auto() {
         </section>
       </div>
 
+      <Footer
+        t={T}
+        wordmark="Torque"
+        blurb="One forged monobloc in five finishes. We will not sell you a set that does not fit the car you told us about."
+        cols={[
+          { title: 'Wheels', items: ['The wheel', 'Finishes', 'Centre caps', 'Lug kit', 'TPMS'] },
+          { title: 'Fitment', items: ['Check my car', 'Offsets', 'Brake clearance', 'Dealers'] },
+          { title: 'Making', items: ['Forging', 'Machining', 'The paint shop', 'Testing'] },
+          { title: 'Owning', items: ['Refinishing', 'Warranty', 'Care', 'Shipping'] },
+        ]}
+        socials={['Instagram', 'YouTube', 'Dealers', 'Trade enquiries']}
+        legal={['© 2026 Torque Forged', 'TÜV 4471-A', 'Privacy', 'Terms', 'Warranty terms']}
+        newsletterLabel="We email when a finish is added or retired"
+        newsletterCta="Notify"
+      />
+
       <div
-        className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.9rem+var(--safe-b))] pt-3"
+        className="fixed inset-x-0 bottom-0 z-[50] px-4 pb-[calc(0.9rem+var(--safe-b))] pt-3"
         style={{
           background: 'linear-gradient(0deg,#121315 62%,rgba(18,19,21,0) 100%)',
           paddingInlineStart: 'calc(1rem + var(--safe-l))',

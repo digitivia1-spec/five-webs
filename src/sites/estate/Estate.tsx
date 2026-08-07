@@ -1,18 +1,33 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Massing from './Massing'
 import { FLOORS } from './plans'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const PAPER = '#f2f1ed'
 const INK = '#0c0c0c'
 const STONE = '#b0a392'
+
+const T: Theme = {
+  bg: PAPER,
+  panel: '#e9e8e3',
+  ink: INK,
+  dim: 'rgba(12,12,12,0.66)',
+  line: 'rgba(12,12,12,0.16)',
+  accent: INK,
+  accentInk: PAPER,
+  display: "'Space Grotesk', sans-serif",
+  body: "'Archivo', sans-serif",
+  mono: "'JetBrains Mono', monospace",
+  caps: true,
+}
 
 export default function Estate() {
   const progress = useMemo(() => ({ p: 0 }), [])
@@ -194,28 +209,35 @@ export default function Estate() {
         }}
       />
 
-      <div className="relative z-30">
-        <header
-          className="fixed inset-x-0 top-0 z-40 flex items-start justify-between px-5 pb-16 pt-[calc(0.9rem+var(--safe-t))]"
-          style={{
-            background:
-              'linear-gradient(180deg,#f2f1ed 0%,#f2f1ed 52%,rgba(242,241,237,0.72) 76%,rgba(242,241,237,0) 100%)',
-            paddingInlineStart: 'calc(1.25rem + var(--safe-l))',
-            paddingInlineEnd: 'calc(1.25rem + var(--safe-r))',
-          }}
-        >
-          <Link
-            to="/"
-            className="-m-3 flex min-h-[44px] items-center p-3 text-[13px] font-bold uppercase tracking-[0.3em]"
+      <Cursor t={T} />
+
+      <Header
+        t={T}
+        ease="plumb"
+        brand={
+          <span
+            className="text-[13px] font-bold uppercase tracking-[0.3em]"
             style={{ fontFamily: "'Space Grotesk', sans-serif" }}
           >
             Section
-          </Link>
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] opacity-45">
+          </span>
+        }
+        nav={[
+          { label: 'Residences', href: '#', meta: '29' },
+          { label: 'Availability', href: '#', meta: '12 left' },
+          { label: 'The plan', href: '#' },
+          { label: 'Neighbourhood', href: '#' },
+          { label: 'The team', href: '#' },
+          { label: 'Enquire', href: '#' },
+        ]}
+        right={
+          <span className="hidden font-mono text-[10px] uppercase tracking-[0.22em] opacity-45 sm:inline">
             Nine plates
           </span>
-        </header>
+        }
+      />
 
+      <div className="relative z-30">
         <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]">
           <p
             data-hero-up
@@ -253,6 +275,18 @@ export default function Estate() {
           }
           body="A podium that takes the street, seven identical residential plates, and a crown that steps back. There is no fourth idea in this building."
         />
+        <div className="relative z-40" style={{ background: PAPER }}>
+          <Marquee
+            t={T}
+            items={[
+              'Twelve residences left',
+              'Completion Q3 next year',
+              'Viewings Thursday and Saturday',
+              'Flat slab, 240 mm',
+              'Lime render, anodised frames',
+            ]}
+          />
+        </div>
         <Panel
           k="INSIDE"
           align="end"
@@ -324,6 +358,45 @@ export default function Estate() {
           </ul>
         </section>
 
+        <Availability />
+
+        <Stats
+          t={T}
+          title="The building in numbers"
+          items={[
+            ['29', 'homes', 'Twenty nine apartments across seven typical plates and one crown.'],
+            ['3.15', 'm', 'Floor to floor. High enough that the light reaches the back wall.'],
+            ['240', 'mm', 'Flat slab. No downstands, so no ceiling you have to design around.'],
+            ['12', 'left', 'As of this morning. The rail on the right shows which plates.'],
+          ]}
+        />
+
+        <Reviews
+          t={T}
+          title="From the first residents"
+          score="4.7"
+          count="19 handovers"
+          items={[
+            { who: 'Perrin', where: 'Level 03', stars: 5, body: 'The ceiling is flat. I did not know that was a feature until I lived under a downstand for nine years.' },
+            { who: 'Achterberg', where: 'Level 06', stars: 5, body: 'They gave me the drawings before I signed. Actual drawings, not a render of a sunset.' },
+            { who: 'Sylla', where: 'Level 02', stars: 4, body: 'The balcony is deeper than the photos suggest. The lift was slow for the first month, then fixed.' },
+            { who: 'Roth', where: 'Level 08', stars: 5, body: 'The setback terrace faces the parapet that drops away. Somebody thought about that.' },
+          ]}
+        />
+
+        <Faq
+          t={T}
+          title="Before a viewing"
+          items={[
+            ['Can I see the drawings?', 'Yes, all of them, before you sign anything. Plans, sections, the window schedule and the render specification.'],
+            ['Is the crown apartment sold?', 'Not yet. It is one apartment on level 08 with a terrace formed by the setback, and it is the only unit of its type.'],
+            ['What is the service charge?', 'Estimated at 3.4 per square metre per month, reviewed annually with the accounts published to residents.'],
+            ['Can I combine two apartments?', 'On a typical plate, yes, if you buy them before the party wall goes up. After that it is possible but expensive.'],
+            ['Who is the architect?', 'A four person practice in the same city. They have built nine buildings and this is the tallest.'],
+            ['When can I move in?', 'Q3 the year after next. We will not quote a month until the envelope is closed, because nobody honest can.'],
+          ]}
+        />
+
         <section className="relative flex min-h-[92dvh] flex-col justify-end px-5 pb-[calc(9rem+var(--safe-b))]">
           <div data-up>
             <p className="font-mono text-[11px] uppercase tracking-[0.26em]" style={{ color: STONE }}>
@@ -344,6 +417,22 @@ export default function Estate() {
           </div>
         </section>
       </div>
+
+      <Footer
+        t={T}
+        wordmark="Section"
+        blurb="Nine plates on Rue Mercière. One podium, seven typical, one crown. Sales office on the ground floor, open Thursday and Saturday."
+        cols={[
+          { title: 'Residences', items: ['Availability', 'Typical plate', 'Crown', 'Podium', 'Parking'] },
+          { title: 'The building', items: ['Architecture', 'Materials', 'Sustainability', 'The team'] },
+          { title: 'Practical', items: ['Service charge', 'Completion', 'Legal pack', 'Mortgage'] },
+          { title: 'Visit', items: ['Book a viewing', 'Neighbourhood', 'Contact', 'Press'] },
+        ]}
+        socials={['Instagram', 'Email', 'Telephone', 'Sales office']}
+        legal={['© 2026 Section', 'Fair housing notice', 'Standard operating procedures', 'Privacy', 'Terms']}
+        newsletterLabel="We write when a plate is released, not otherwise"
+        newsletterCta="Notify me"
+      />
 
       {/* floor rail: trailing edge, lower half, one thumb */}
       <div
@@ -396,6 +485,66 @@ export default function Estate() {
         </button>
       </div>
     </div>
+  )
+}
+
+/** The table an actual buyer opens first. */
+function Availability() {
+  const rows: [string, string, string, string, string][] = [
+    ['08', 'Crown', '241 m²', '1 bed + terrace', 'On request'],
+    ['07', 'Typical', '86 m²', '2 bed, north east', '€ 745,000'],
+    ['06', 'Typical', '86 m²', '2 bed, north east', 'Reserved'],
+    ['05', 'Typical', '62 m²', '1 bed, south west', '€ 528,000'],
+    ['04', 'Typical', '86 m²', '2 bed, north east', '€ 712,000'],
+    ['03', 'Typical', '62 m²', '1 bed, south west', 'Sold'],
+    ['02', 'Typical', '104 m²', '3 bed, dual aspect', '€ 918,000'],
+  ]
+  return (
+    <section className="relative z-40 px-5 py-14" style={{ background: PAPER, color: INK }}>
+      <div className="flex items-end justify-between gap-4">
+        <p className="font-mono text-[10px] uppercase tracking-[0.26em] opacity-45">Availability</p>
+        <p className="font-mono text-[11px] opacity-55">Updated this morning</p>
+      </div>
+      <h2
+        className="mt-3 text-[12vw] font-bold uppercase leading-[0.9] tracking-[-0.04em] sm:text-[48px]"
+        style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+      >
+        What is left
+      </h2>
+
+      <ul className="mt-7 border-t" style={{ borderColor: T.line }}>
+        {rows.map(([lvl, type, area, beds, price]) => {
+          const gone = price === 'Sold' || price === 'Reserved'
+          return (
+            <li key={lvl} style={{ borderBottom: `1px solid ${T.line}` }}>
+              <button
+                type="button"
+                disabled={gone}
+                className="flex w-full items-center gap-3 py-4 text-start disabled:opacity-40"
+                style={{ minHeight: 68 }}
+              >
+                <span className="w-7 font-mono text-[12px] tabular-nums opacity-50">{lvl}</span>
+                <span className="flex-1">
+                  <span className="block text-[15px]">{beds}</span>
+                  <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.16em] opacity-45">
+                    {type} — {area}
+                  </span>
+                </span>
+                <span
+                  className="whitespace-nowrap font-mono text-[13px]"
+                  style={{ color: gone ? undefined : STONE }}
+                >
+                  {price}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] opacity-40">
+        Prices exclude parking, which is €38,000 a space, twelve spaces.
+      </p>
+    </section>
   )
 }
 

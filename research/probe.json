@@ -1,0 +1,187 @@
+[
+  {
+    "host": "getlayers.ai",
+    "ok": true,
+    "title": "GetLayers — An AI-native library of templates.",
+    "docH": 70855,
+    "screens": 84,
+    "topBlocks": 1,
+    "headerLinks": 9,
+    "headerSticky": true,
+    "hasBurger": true,
+    "footerLinks": 17,
+    "footerText": "getlayers Build beautiful landing pages in minutes — AI design, ready to copy and paste. textura.us textura.eu team@getlayers.ai den@getlayers.ai textura.agency© Fresh prompts, every Friday. Join the getlayers digest — n",
+    "canvases": 0,
+    "videos": 0,
+    "imgs": 1,
+    "svgs": 45,
+    "forms": 7,
+    "inputs": 8,
+    "details": 0,
+    "buttons": 44,
+    "h2s": 2,
+    "h1": "AI builds generic — we make it cinematic",
+    "h1fs": 22,
+    "typeSteps": [
+      22,
+      20,
+      19,
+      18,
+      16,
+      15,
+      14,
+      13,
+      12,
+      11
+    ],
+    "fams": [
+      [
+        "Onest",
+        116
+      ],
+      [
+        "generalSans",
+        10
+      ]
+    ],
+    "bg": "rgb(6, 5, 7)"
+  },
+  {
+    "host": "huel.com",
+    "ok": true,
+    "title": "Huel",
+    "docH": 8657,
+    "screens": 10.3,
+    "topBlocks": 4,
+    "headerLinks": 190,
+    "headerSticky": true,
+    "hasBurger": true,
+    "footerLinks": 0,
+    "footerText": "",
+    "canvases": 0,
+    "videos": 0,
+    "imgs": 137,
+    "svgs": 178,
+    "forms": 1,
+    "inputs": 9,
+    "details": 0,
+    "buttons": 67,
+    "h2s": 10,
+    "h1": "",
+    "h1fs": null,
+    "typeSteps": [
+      34,
+      30,
+      24,
+      22,
+      21,
+      20,
+      18,
+      17,
+      16,
+      15,
+      14,
+      13
+    ],
+    "fams": [
+      [
+        "suisseIntl",
+        428
+      ],
+      [
+        "suisseIntlMono",
+        51
+      ]
+    ],
+    "bg": "rgba(0, 0, 0, 0)"
+  },
+  {
+    "host": "mejuri.com",
+    "ok": true,
+    "title": "Fine Jewelry For Every Day | Mejuri",
+    "docH": 5708,
+    "screens": 6.8,
+    "topBlocks": 7,
+    "headerLinks": 21,
+    "headerSticky": true,
+    "hasBurger": true,
+    "footerLinks": 32,
+    "footerText": "OUR SUSTAINABILITY PROGRESS VIEW SUSTAINABILITY REPORT Our journey mirrors that of the jewelry we create—crafted through collaboration and constant evolution. We're here to transform fine jewelry into everyday moments, e",
+    "canvases": 0,
+    "videos": 2,
+    "imgs": 33,
+    "svgs": 45,
+    "forms": 10,
+    "inputs": 11,
+    "details": 0,
+    "buttons": 71,
+    "h2s": 3,
+    "h1": "SPEND MORE, SAVE MORE",
+    "h1fs": 20,
+    "typeSteps": [
+      24,
+      20,
+      16,
+      14,
+      12,
+      10
+    ],
+    "fams": [
+      [
+        "SyndicatGrotesk",
+        117
+      ],
+      [
+        "SimonMono",
+        75
+      ]
+    ],
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "host": "sweetgreen.com",
+    "ok": true,
+    "title": "sweetgreen | Inspiring healthier communities",
+    "docH": 5112,
+    "screens": 6.1,
+    "topBlocks": 4,
+    "headerLinks": 15,
+    "headerSticky": true,
+    "hasBurger": false,
+    "footerLinks": 23,
+    "footerText": "JOIN OUR NEWSLETTER Sign up for exclusive promos, new menu drops, store openings, and more. Email Address → DOWNLOAD THE APP iOS Android ABOUT US Careers Investor Relations Locations Press sweetgreen app The Hex Bowl SOC",
+    "canvases": 0,
+    "videos": 0,
+    "imgs": 16,
+    "svgs": 4,
+    "forms": 1,
+    "inputs": 2,
+    "details": 0,
+    "buttons": 8,
+    "h2s": 18,
+    "h1": "",
+    "h1fs": 16,
+    "typeSteps": [
+      40,
+      36,
+      20,
+      16,
+      12
+    ],
+    "fams": [
+      [
+        "SweetSansText",
+        98
+      ],
+      [
+        "SweetSans",
+        7
+      ],
+      [
+        "Grenette",
+        3
+      ]
+    ],
+    "bg": "rgb(244, 243, 231)"
+  }
+]

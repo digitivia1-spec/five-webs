@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
@@ -18,10 +17,42 @@ import SlideToAdd from './SlideToAdd'
 import { createSpin, useSpinDrag, nudge, type Spin } from './spin'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 
 const PRICE = '£349'
+
+const T: Theme = {
+  bg: '#0a0908',
+  panel: '#131110',
+  ink: '#efe9e1',
+  dim: 'rgba(239,233,225,0.62)',
+  line: 'rgba(239,233,225,0.14)',
+  accent: '#ff4a1c',
+  accentInk: '#0a0908',
+  display: "'Archivo Black', sans-serif",
+  body: "'Archivo', sans-serif",
+  mono: "'JetBrains Mono', monospace",
+  caps: true,
+}
+
+const NAV = [
+  { label: 'Headphones', href: '#', meta: '1 model' },
+  { label: 'Pads', href: '#', meta: '£24' },
+  { label: 'Cables', href: '#', meta: '£19' },
+  { label: 'Repairs', href: '#', meta: 'Any age' },
+  { label: 'The workshop', href: '#' },
+  { label: 'Stockists', href: '#', meta: '11' },
+]
+
+/** Three colourways. Changing one repaints the object, not a swatch image. */
+const LOOKS = [
+  { key: 'Charcoal', shell: '#2b2724', pad: '#16130f', hex: '#2b2724', stock: 'In stock' },
+  { key: 'Bone', shell: '#cfc6b4', pad: '#3b342a', hex: '#cfc6b4', stock: 'In stock' },
+  { key: 'Oxblood', shell: '#4a1c18', pad: '#20100e', hex: '#4a1c18', stock: '3 left' },
+]
 
 const FACES = [
   {
@@ -68,7 +99,9 @@ export default function Commerce() {
   const [face, setFace] = useState(0)
   const [hinted, setHinted] = useState(false)
   const [bag, setBag] = useState(0)
+  const [look, setLook] = useState(0)
   const [loop, setLoop] = useState<'always' | 'never'>('always')
+  const paint = useMemo(() => ({ shell: LOOKS[0].shell, pad: LOOKS[0].pad }), [])
   const reduced = prefersReducedMotion()
   const use3D = canRender3D() && perfTier() !== 'low'
 
@@ -204,7 +237,7 @@ export default function Commerce() {
               gl={{ antialias: true, powerPreference: 'high-performance' }}
               camera={{ fov: 32, position: [0, 0.05, 8.6], near: 0.1, far: 40 }}
             >
-              <Headphones spin={spin} progress={progress} />
+              <Headphones spin={spin} progress={progress} paint={paint} />
             </Canvas>
           </Suspense>
         ) : (
@@ -235,52 +268,206 @@ export default function Commerce() {
         }}
       />
 
+      <Cursor t={T} />
+
+      <Header
+        t={T}
+        ease="mass"
+        brand={<span className="font-mono text-[11px] tracking-[0.28em]">KILN</span>}
+        nav={NAV}
+        right={<BagChip bag={bag} chip={bagChip} />}
+      />
+
       <div className="relative z-30">
-        <Header bag={bag} bagChip={bagChip} />
         <Hero hinted={hinted} readout={readout} dial={dial} />
         <span data-after-hero />
         <SpecSection face={face} spin={spin} />
+        <div className="relative z-40" style={{ background: T.bg }}>
+          <Marquee
+            t={T}
+            items={[
+              'Five year warranty',
+              'Pads stocked ten years',
+              'Repaired, not replaced',
+              'Free returns, both ways',
+              'Made in cell three',
+              'No app, no account',
+            ]}
+          />
+        </div>
         <CupSection />
         <BandSection />
         <PadSection />
+        <Stats
+          t={T}
+          title="Measured, not claimed"
+          items={[
+            ['284', 'g', 'The pair, without the cable. Weighed, not estimated.'],
+            ['3.1', 'N', 'Clamp at the head. Measured on a jig, every batch.'],
+            ['104', 'dB', 'Sensitivity per milliwatt. Loud enough off a laptop.'],
+            ['11', 'yr', 'Oldest pair still in service, still on original drivers.'],
+          ]}
+        />
         <SpecSheet />
+        <LookSection look={look} setLook={setLook} paint={paint} />
+        <Reviews
+          t={T}
+          title="What people wrote back"
+          score="4.8"
+          count="612 reviews"
+          items={[
+            {
+              who: 'M. Okonkwo',
+              where: 'Owned 2 years',
+              stars: 5,
+              body: 'I replaced the pads once, in about four seconds, on a train. That is the whole review.',
+            },
+            {
+              who: 'J. Halvorsen',
+              where: 'Owned 8 months',
+              stars: 5,
+              body: 'Heavier than I expected and then I stopped noticing them by the second hour.',
+            },
+            {
+              who: 'R. Baptiste',
+              where: 'Owned 3 years',
+              stars: 4,
+              body: 'The cable frayed at the plug in year two. They sent a new one for nineteen pounds, no argument.',
+            },
+            {
+              who: 'S. Fenwick',
+              where: 'Owned 1 year',
+              stars: 5,
+              body: 'Nothing to pair, nothing to charge, nothing to update. I forgot that was an option.',
+            },
+          ]}
+        />
+        <Faq
+          t={T}
+          title="Before you ask"
+          items={[
+            ['Do they fold?', 'No. A hinge is the first thing to break on a pair of headphones, so there is not one. They lie flat in the box and flat in a bag.'],
+            ['Is there a wireless version?', 'No, and there is not one planned. A battery has a five year life and this has a five year warranty, which would be an odd thing to sell you.'],
+            ['What fits the cable?', 'Any 3.5 mm jack at both ends. Ours is 1.4 m. If you want a longer one we sell 3 m, or you can buy anyone else’s.'],
+            ['How do I replace the pads?', 'Twist the pad anticlockwise about fifteen degrees and it comes off in your hand. The new one clicks in. No tool, no glue.'],
+            ['Will you repair them after the warranty?', 'Yes, at cost plus postage, for as long as we hold the parts. We commit to ten years from the last unit sold.'],
+            ['Where do they ship from?', 'One workshop in Sheffield. Two to four days in the UK, five to nine everywhere else, tracked.'],
+          ]}
+        />
         <BuySection />
       </div>
 
-      <BuyBar onAdd={onAdd} />
+      <Footer
+        t={T}
+        wordmark="KILN"
+        blurb="One workshop, one model, eleven people. We would rather sell you a pad than a new pair."
+        cols={[
+          { title: 'Shop', items: ['Headphones 01', 'Ear pads', 'Cables', 'Case', 'Gift card'] },
+          { title: 'Support', items: ['Repairs', 'Warranty', 'Returns', 'Shipping', 'Contact'] },
+          { title: 'Workshop', items: ['How they are made', 'Materials', 'Cell three', 'Careers'] },
+          { title: 'More', items: ['Stockists', 'Trade', 'Press', 'Journal'] },
+        ]}
+        socials={['Instagram', 'YouTube', 'Reddit', 'Newsletter']}
+        legal={['© 2026 Kiln Audio', 'Privacy', 'Terms', 'Cookies', 'Accessibility', 'VAT GB 442 8871 03']}
+        newsletterLabel="One email when something changes. Not often."
+        newsletterCta="Sign up"
+      />
+
+      <BuyBar onAdd={onAdd} look={LOOKS[look].key} />
     </div>
   )
 }
 
-function Header({ bag, bagChip }: { bag: number; bagChip: React.RefObject<HTMLSpanElement> }) {
+function BagChip({ bag, chip }: { bag: number; chip: React.RefObject<HTMLSpanElement> }) {
   return (
-    <header
-      className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 pb-6 pt-[calc(0.9rem+var(--safe-t))]"
-      style={{
-        paddingLeft: 'calc(1.25rem + var(--safe-l))',
-        paddingRight: 'calc(1.25rem + var(--safe-r))',
-        background:
-          'linear-gradient(180deg, #0a0908 0%, #0a0908 42%, rgba(10,9,8,0.72) 66%, rgba(10,9,8,0) 100%)',
-      }}
+    <button
+      type="button"
+      aria-label={`Bag, ${bag} item${bag === 1 ? '' : 's'}`}
+      className="flex min-h-[44px] items-center gap-2 px-2 font-mono text-[10px] tracking-[0.24em] text-white/50"
     >
-      <Link
-        to="/"
-        className="pointer-events-auto -m-3 flex min-h-[44px] min-w-[44px] items-center p-3 font-mono text-[11px] tracking-[0.28em]"
+      BAG
+      <span
+        ref={chip}
+        className={`grid h-6 min-w-6 place-items-center px-1 text-[11px] tabular-nums ${
+          bag > 0 ? 'bg-[#ff4a1c] text-[#0a0908]' : 'border border-white/20 text-white/45'
+        }`}
       >
-        KILN
-      </Link>
-      <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-white/45">
-        BAG
-        <span
-          ref={bagChip}
-          className={`grid h-6 min-w-6 place-items-center px-1 text-[11px] tabular-nums ${
-            bag > 0 ? 'bg-[#ff4a1c] text-[#0a0908]' : 'border border-white/20 text-white/45'
-          }`}
-        >
-          {bag}
-        </span>
+        {bag}
       </span>
-    </header>
+    </button>
+  )
+}
+
+/** Colourways. Tapping one repaints the object in the scene, so what you are
+ *  choosing is the thing itself and not a photograph of a different unit. */
+function LookSection({
+  look,
+  setLook,
+  paint,
+}: {
+  look: number
+  setLook: (n: number) => void
+  paint: { shell: string; pad: string }
+}) {
+  return (
+    <section className="relative z-40 px-5 py-14" style={{ background: T.bg }}>
+      <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/45">
+        Three colourways
+      </p>
+      <h2 className="mt-3 font-display text-[13vw] leading-[0.9] tracking-[-0.04em] sm:text-[54px]">
+        Pick a<br />
+        finish
+      </h2>
+      <p className="mt-4 max-w-[34ch] text-[15px] leading-[1.6] text-white/65">
+        Same shell, same driver, three sprays. Tap one and the pair above changes,
+        because that is the pair we will put in the box.
+      </p>
+
+      <ul className="mt-7 flex gap-3">
+        {LOOKS.map((l, i) => (
+          <li key={l.key} className="flex-1">
+            <button
+              type="button"
+              aria-pressed={i === look}
+              onClick={() => {
+                setLook(i)
+                paint.shell = l.shell
+                paint.pad = l.pad
+                if (navigator.vibrate) navigator.vibrate(6)
+              }}
+              className="group w-full"
+            >
+              <span
+                className="block h-16 w-full transition-transform duration-300 group-active:scale-[0.97]"
+                style={{
+                  background: l.hex,
+                  outline: i === look ? `2px solid ${T.accent}` : `1px solid ${T.line}`,
+                  outlineOffset: i === look ? 3 : 0,
+                }}
+              />
+              <span className="mt-3 block text-[13px]">{l.key}</span>
+              <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-white/40">
+                {l.stock}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/12 pt-6 font-mono text-[12px]">
+        {[
+          ['Ships', 'Two to four days, UK'],
+          ['Returns', 'Thirty days, we pay'],
+          ['Warranty', 'Five years, parts ten'],
+          ['Payment', 'Card, Apple Pay, bank'],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <dt className="uppercase tracking-[0.18em] text-white/40">{k}</dt>
+            <dd className="mt-1 text-white/85">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -562,13 +749,17 @@ function BuySection() {
   )
 }
 
-function BuyBar({ onAdd }: { onAdd: (n: number) => void }) {
+function BuyBar({ onAdd, look }: { onAdd: (n: number) => void; look: string }) {
   return (
     <div
       data-buybar
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0a0908] px-4 pb-[calc(0.75rem+var(--safe-b))] pt-3"
+      className="fixed inset-x-0 bottom-0 z-[50] border-t border-white/10 bg-[#0a0908] px-4 pb-[calc(0.75rem+var(--safe-b))] pt-2.5"
       style={{ paddingLeft: 'calc(1rem + var(--safe-l))', paddingRight: 'calc(1rem + var(--safe-r))' }}
     >
+      <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+        <span>Headphones 01 — {look}</span>
+        <span>Free returns</span>
+      </div>
       <SlideToAdd price={PRICE} onAdd={onAdd} />
     </div>
   )

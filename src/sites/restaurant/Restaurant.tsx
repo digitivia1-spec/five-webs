@@ -1,16 +1,51 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Material from './Material'
 import { DISHES, RCOPY } from './dishes'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger)
 
 type Lang = 'en' | 'ar'
+
+const theme = (lang: Lang): Theme => ({
+  bg: '#140b06',
+  panel: '#1d1109',
+  ink: '#f2e4ce',
+  dim: 'rgba(242,228,206,0.7)',
+  line: 'rgba(242,228,206,0.16)',
+  accent: '#e8a25c',
+  accentInk: '#140b06',
+  display: lang === 'ar' ? "'Reem Kufi', sans-serif" : "'Bodoni Moda', serif",
+  body: "'IBM Plex Sans Arabic', sans-serif",
+  mono: lang === 'ar' ? "'IBM Plex Sans Arabic', sans-serif" : "'JetBrains Mono', monospace",
+  caps: false,
+  dir: lang === 'ar' ? 'rtl' : 'ltr',
+})
+
+const RNAV = {
+  en: [
+    { label: 'The list', href: '#', meta: '06' },
+    { label: 'Book a table', href: '#', meta: '40 seats' },
+    { label: 'The oven', href: '#' },
+    { label: 'Find us', href: '#', meta: 'Al Mankhool' },
+    { label: 'Private hire', href: '#' },
+    { label: 'Work here', href: '#' },
+  ],
+  ar: [
+    { label: 'القائمة', href: '#', meta: '٠٦' },
+    { label: 'احجز طاولة', href: '#', meta: '٤٠ مقعدًا' },
+    { label: 'التنّور', href: '#' },
+    { label: 'موقعنا', href: '#', meta: 'المنخول' },
+    { label: 'حجز خاص', href: '#' },
+    { label: 'اعمل معنا', href: '#' },
+  ],
+}
 
 export default function Restaurant() {
   const [lang, setLang] = useState<Lang>('en')
@@ -20,6 +55,7 @@ export default function Restaurant() {
   const reduced = prefersReducedMotion()
   const use3D = canRender3D() && perfTier() !== 'low'
   const t = RCOPY[lang]
+  const tk = useMemo(() => theme(lang), [lang])
 
   const [deckLive, setDeckLive] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -180,22 +216,21 @@ export default function Restaurant() {
         }}
       />
 
-      <div className="relative z-30">
-        <header
-          className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 pb-6 pt-[calc(0.9rem+var(--safe-t))]"
-          style={{
-            background: 'linear-gradient(180deg,#120a05 0%,rgba(18,10,5,0.7) 50%,rgba(18,10,5,0) 100%)',
-            paddingInlineStart: 'calc(1.25rem + var(--safe-l))',
-            paddingInlineEnd: 'calc(1.25rem + var(--safe-r))',
-          }}
-        >
-          <Link
-            to="/"
-            className="-m-3 flex min-h-[44px] items-center p-3 text-[19px]"
+      <Cursor t={tk} />
+
+      <Header
+        t={tk}
+        ease="simmer"
+        brand={
+          <span
+            className="text-[19px]"
             style={{ fontFamily: lang === 'ar' ? "'Reem Kufi', sans-serif" : "'Bodoni Moda', serif" }}
           >
             {t.brand}
-          </Link>
+          </span>
+        }
+        nav={RNAV[lang]}
+        right={
           <div className="flex items-center">
             {(['en', 'ar'] as const).map((l) => (
               <button
@@ -203,7 +238,7 @@ export default function Restaurant() {
                 type="button"
                 onClick={() => setLang(l)}
                 aria-pressed={lang === l}
-                className={`min-h-[44px] min-w-[44px] font-mono text-[11px] uppercase ${
+                className={`min-h-[44px] min-w-[40px] font-mono text-[11px] uppercase ${
                   lang === l ? 'text-[#f2e4ce]' : 'text-[#f2e4ce]/35'
                 }`}
               >
@@ -211,8 +246,10 @@ export default function Restaurant() {
               </button>
             ))}
           </div>
-        </header>
+        }
+      />
 
+      <div className="relative z-30">
         <section
           data-hero-sec
           className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]"
@@ -352,7 +389,117 @@ export default function Restaurant() {
             <p className="mt-1 text-[15px] leading-[1.6] text-[#f2e4ce]/55">{t.addr}</p>
           </div>
         </section>
+
+        <div className="relative z-40" style={{ background: '#140b06' }}>
+          <Marquee
+            t={tk}
+            items={
+              lang === 'ar'
+                ? ['فرن حطب واحد', 'أربعون مقعدًا', 'بلا لافتة', 'يوميًا من ٦ مساءً', 'الخبز يُخبز عند الطلب']
+                : ['One wood oven', 'Forty seats', 'No sign on the door', 'Seven days from 18:00', 'Bread baked to order']
+            }
+            speed={36}
+          />
+        </div>
+
+        <Stats
+          t={tk}
+          title={lang === 'ar' ? 'الغرفة بالأرقام' : 'The room in numbers'}
+          items={
+            lang === 'ar'
+              ? ([
+                  ['٤٨٠', '°م', 'حرارة جدار التنور. الخبز يحتاج دقيقة وأربعين ثانية.'],
+                  ['٩', 'ساعات', 'كتف الخروف في قاع الفرن بعد أن تهدأ النار.'],
+                  ['٤٠', 'مقعدًا', 'غرفة واحدة. لا طابق علوي ولا قسم خاص.'],
+                  ['٦', 'أطباق', 'القائمة كلها. تتغير حين يتغير السوق.'],
+                ] as [string, string, string][])
+              : ([
+                  ['480', '°C', 'Oven wall. Bread takes one minute forty and then it is done.'],
+                  ['9', 'hrs', 'Lamb shoulder at the back, after the fire has gone quiet.'],
+                  ['40', 'seats', 'One room. No upstairs, no private section, no second sitting rush.'],
+                  ['6', 'dishes', 'The whole list. It changes when the market changes.'],
+                ] as [string, string, string][])
+          }
+        />
+
+        <Reviews
+          t={tk}
+          title={lang === 'ar' ? 'ما كُتب عنّا' : 'What people wrote'}
+          score={lang === 'ar' ? '٤٫٨' : '4.8'}
+          count={lang === 'ar' ? '١٬٤٠٢ تقييم' : '1,402 reviews'}
+          items={
+            lang === 'ar'
+              ? [
+                  { who: 'ن. الحمادي', where: 'زيارة رابعة', stars: 5, body: 'الباذنجان وحده يستحق الطريق. ولا توجد صورة له في أي مكان، وهذا مقصود على ما يبدو.' },
+                  { who: 'ج. أوكافور', where: 'زيارة أولى', stars: 5, body: 'لم أجد اللافتة. سألت في المصعد فقال رجل: الطابق الأول، ستشمّه.' },
+                  { who: 'م. رضا', where: 'منتظم', stars: 5, body: 'ست أطباق فقط. لم أشتق يومًا لطبق سابع.' },
+                  { who: 'س. تانكو', where: 'زيارة ثانية', stars: 4, body: 'انتظرنا خمسًا وثلاثين دقيقة على الطاولة. كان الخروف يستحق، لكن قولوها للناس.' },
+                ]
+              : [
+                  { who: 'N. Al Hammadi', where: 'Fourth visit', stars: 5, body: 'The aubergine alone is worth the drive. There is no photograph of it anywhere, apparently on purpose.' },
+                  { who: 'J. Okafor', where: 'First visit', stars: 5, body: 'I could not find the sign. A man in the lift said first floor, you will smell it. He was right.' },
+                  { who: 'M. Reza', where: 'Regular', stars: 5, body: 'Six dishes. I have never once wanted a seventh.' },
+                  { who: 'S. Tanko', where: 'Second visit', stars: 4, body: 'Thirty five minutes for a table. Worth it for the lamb, but tell people.' },
+                ]
+          }
+        />
+
+        <Faq
+          t={tk}
+          title={lang === 'ar' ? 'قبل أن تأتي' : 'Before you come'}
+          items={
+            lang === 'ar'
+              ? ([
+                  ['هل تقبلون الحجز؟', 'نعم، لعشرين مقعدًا من الأربعين. العشرون الأخرى تبقى لمن يأتي ويقف.'],
+                  ['أين اللافتة؟', 'لا توجد. الطابق الأول، الباب على اليمين بعد المصعد، والرائحة تدلّك.'],
+                  ['هل لديكم أطباق نباتية؟', 'أربعة من الستة نباتية أصلًا، لا كنسخة بديلة.'],
+                  ['هل يمكن اصطحاب الأطفال؟', 'نعم. الغرفة صاخبة أصلًا، فلن يزعج أحد أحدًا.'],
+                  ['ماذا لو نفد الخروف؟', 'نغلق. هذا يحدث نحو مرتين في الأسبوع، وغالبًا قبل العاشرة.'],
+                ] as [string, string][])
+              : ([
+                  ['Do you take bookings?', 'For twenty of the forty seats. The other twenty stay for whoever walks in and waits.'],
+                  ['Where is the sign?', 'There is not one. First floor, door on the right past the lift, follow the smell.'],
+                  ['Anything for vegetarians?', 'Four of the six dishes are vegetarian to begin with, not as a substitution.'],
+                  ['Can I bring children?', 'Yes. The room is already loud, so nobody will notice.'],
+                  ['What if the lamb runs out?', 'We close. It happens about twice a week, usually before ten.'],
+                  ['Is there parking?', 'On the street after seven, free. The building car park is not ours and they will tow.'],
+                ] as [string, string][])
+          }
+        />
       </div>
+
+      <Footer
+        t={tk}
+        wordmark={t.brand}
+        blurb={
+          lang === 'ar'
+            ? 'فرن واحد وغرفة واحدة في المنخول. لا لافتة، ولا صور للطعام، وست أطباق.'
+            : 'One oven and one room in Al Mankhool. No sign, no photographs of the food, six dishes.'
+        }
+        cols={
+          lang === 'ar'
+            ? [
+                { title: 'القائمة', items: ['الأطباق الستة', 'المشروبات', 'الحلو', 'قائمة اليوم'] },
+                { title: 'الزيارة', items: ['احجز طاولة', 'المواعيد', 'الموقع', 'حجز خاص'] },
+                { title: 'عنّا', items: ['التنّور', 'المزارعون', 'الطاقم', 'اعمل معنا'] },
+                { title: 'أخرى', items: ['بطاقة هدية', 'الصحافة', 'تواصل'] },
+              ]
+            : [
+                { title: 'The list', items: ['Six dishes', 'Drinks', 'Sweet', 'Today’s board'] },
+                { title: 'Visit', items: ['Book a table', 'Hours', 'Find us', 'Private hire'] },
+                { title: 'About', items: ['The oven', 'Our growers', 'The team', 'Work here'] },
+                { title: 'More', items: ['Gift card', 'Press', 'Contact'] },
+              ]
+        }
+        socials={lang === 'ar' ? ['إنستغرام', 'واتساب', 'خرائط جوجل'] : ['Instagram', 'WhatsApp', 'Google Maps']}
+        legal={
+          lang === 'ar'
+            ? ['© ٢٠٢٦ تنّور', 'رخصة ٩٩٤١', 'الخصوصية', 'الحساسية الغذائية']
+            : ['© 2026 Tanoor', 'Licence 9941', 'Privacy', 'Allergens']
+        }
+        newsletterLabel={lang === 'ar' ? 'رسالة حين تتغير القائمة' : 'One note when the list changes'}
+        newsletterCta={lang === 'ar' ? 'اشترك' : 'Join'}
+      />
 
       <div
         className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.9rem+var(--safe-b))] pt-3"

@@ -29,9 +29,11 @@ function cupProfile() {
 export default function Headphones({
   spin,
   progress,
+  paint,
 }: {
   spin: Spin
   progress: { p: number }
+  paint: { shell: string; pad: string }
 }) {
   const tier = perfTier()
   const reduced = prefersReducedMotion()
@@ -93,6 +95,12 @@ export default function Headphones({
   ]
 
   useFrame((_, dt) => {
+    // paint cross-fades rather than cuts, so a colourway tap reads as one object
+    // being resprayed instead of two objects being swapped
+    const k = 1 - Math.pow(0.004, Math.min(dt, 0.05))
+    shellMat.color.lerp(target.set(paint.shell), k)
+    padMat.color.lerp(target.set(paint.pad), k)
+
     stepSpin(spin, dt)
     // REST: face 0 is the profile, the silhouette everyone already knows.
     const theta = spin.angle - 1.25
@@ -142,25 +150,39 @@ export default function Headphones({
     }
   })
 
-  const shell = {
-    color: '#2b2724',
-    metalness: 0.15,
-    roughness: 0.72,
-    roughnessMap: softRough,
-    envMapIntensity: 1.1,
-  }
+  // colourway is applied on the material, not by swapping meshes, so a change
+  // lands mid-spin without a frame of the wrong colour
+  const shellMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(paint.shell),
+        metalness: 0.15,
+        roughness: 0.72,
+        roughnessMap: softRough,
+        envMapIntensity: 1.1,
+      }),
+    // paint is mutable on purpose; the colour is driven in the frame loop below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [softRough],
+  )
+  const padMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(paint.pad),
+        metalness: 0.02,
+        roughness: 0.95,
+        roughnessMap: softRough,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [softRough],
+  )
+  const target = useMemo(() => new THREE.Color(), [])
   const metal = {
     color: '#cdc6ba',
     metalness: 0.92,
     roughness: 0.26,
     roughnessMap: rough,
     envMapIntensity: 1.6,
-  }
-  const leather = {
-    color: '#16130f',
-    metalness: 0.02,
-    roughness: 0.95,
-    roughnessMap: softRough,
   }
 
   return (
@@ -186,9 +208,7 @@ export default function Headphones({
           <mesh geometry={band}>
             <meshStandardMaterial {...metal} />
           </mesh>
-          <mesh geometry={padTop}>
-            <meshStandardMaterial {...leather} />
-          </mesh>
+          <mesh geometry={padTop} material={padMat} />
           {/* extension scale, the detail that says these adjust */}
           {[-1, 1].map((s) => (
             <group key={s}>
@@ -211,9 +231,7 @@ export default function Headphones({
             // do on a head and the outer disc is what you see in profile
             <group key={s} position={[s * CUP_X, -0.18, 0]} rotation={[0, 0, (-s * Math.PI) / 2]}>
               {/* shell */}
-              <mesh geometry={cup}>
-                <meshStandardMaterial {...shell} />
-              </mesh>
+              <mesh geometry={cup} material={shellMat} />
               {/* machined outer disc + accent ring */}
               <mesh position={[0, 0.268, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <circleGeometry args={[0.3, seg]} />
@@ -233,9 +251,13 @@ export default function Headphones({
                 <meshStandardMaterial {...metal} />
               </mesh>
               {/* ear pad: squashed torus, the softest thing in the frame */}
-              <mesh position={[0, -0.34, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1.12, 0.62]}>
+              <mesh
+                position={[0, -0.34, 0]}
+                rotation={[Math.PI / 2, 0, 0]}
+                scale={[1, 1.12, 0.62]}
+                material={padMat}
+              >
                 <torusGeometry args={[0.47, 0.19, tier === 'low' ? 8 : 14, seg]} />
-                <meshStandardMaterial {...leather} />
               </mesh>
               <mesh position={[0, -0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 1.12, 1]}>
                 <circleGeometry args={[0.34, seg]} />
