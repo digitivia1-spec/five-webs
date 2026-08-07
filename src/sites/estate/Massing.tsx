@@ -71,7 +71,7 @@ export default function Massing({
     [0.0, 0.0, 9.4, 0.02, 0.0],
     [0.22, 3.2, 6.2, 4.6, 0.9],
     [0.42, 5.4, 2.3, 5.2, 1.5],
-    [0.6, -1.3, 1.5, 0.49, 1.62],
+    [0.6, -2.05, 1.5, 1.62, 1.62],
     [0.78, -5.0, 2.8, -3.6, 1.6],
     [1.0, 6.4, 2.5, 6.6, 1.7],
   ]
@@ -127,6 +127,7 @@ export default function Massing({
       <hemisphereLight args={['#ffffff', '#8d8579', 0.7]} />
       <directionalLight position={[-6, 9, 4]} intensity={2.1} color="#fffaf0" />
       <directionalLight position={[7, 3, -5]} intensity={0.5} color="#cfd6de" />
+      <directionalLight position={[-2, 2, 6]} intensity={0.8} color="#ffffff" />
 
       {/* ground: a single plane, the same tone as the page */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
