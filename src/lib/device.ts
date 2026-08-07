@@ -32,3 +32,25 @@ export function canRender3D(): boolean {
     return false
   }
 }
+
+/**
+ * Does a fragment shader get a real highp float here?
+ *
+ * WebGL1 makes highp optional in fragment shaders. Any procedural noise worth
+ * looking at needs it: mediump carries 10 bits of mantissa and a hash needs
+ * about 16 before fract() returns anything but a constant. Without this check a
+ * phone renders a flat fill and it looks like the page is broken, which is
+ * exactly what it is.
+ */
+export function hasHighpFragment(): boolean {
+  if (typeof document === 'undefined') return false
+  try {
+    const c = document.createElement('canvas')
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null
+    if (!gl) return false
+    const f = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)
+    return !!f && f.precision >= 23
+  } catch {
+    return false
+  }
+}

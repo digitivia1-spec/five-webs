@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { FINISHES } from './finishes'
-import { CAR, bodyGeo, glassGeo, roundedPlate } from './Car'
+import { CAR, bodyGeo, glassGeo, halfWidthAt, roundedPlate } from './Car'
 import { perfTier, prefersReducedMotion } from '../../lib/device'
 
 /** Metallic flake: a normal map of tiny randomly tilted facets. Without it a
@@ -90,14 +90,18 @@ export default function Scene({
   const bodyPaint = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#2f343a'),
-        metalness: 0.88,
-        roughness: 0.2,
+        // mid silver, not graphite: a dark car in a dark studio hides every
+        // surface the sculpt just spent its time on
+        color: new THREE.Color('#7d858d'),
+        metalness: 0.84,
+        roughness: 0.21,
         clearcoat: 1,
-        clearcoatRoughness: 0.035,
+        clearcoatRoughness: 0.03,
+        // a whisper of flake. At wheel strength on a whole flank it reads as
+        // glitter rather than paint
         normalMap: flake,
-        normalScale: new THREE.Vector2(0.22, 0.22),
-        envMapIntensity: 1.6,
+        normalScale: new THREE.Vector2(0.07, 0.07),
+        envMapIntensity: 1.55,
       }),
     [flake],
   )
@@ -124,7 +128,7 @@ export default function Scene({
 
   // p, camX, camY, camZ, lookX, lookY, lookZ
   const CAM: [number, number, number, number, number, number, number][] = [
-    [0.0, -9.6, 2.25, 9.4, 0.05, 0.05, 0],
+    [0.0, -9.8, 2.35, 9.6, 0.05, -0.25, 0],
     [0.22, -9.8, 0.95, 2.1, 0, 0.6, 0],
     [0.44, -2.1, 0.58, 3.2, -1.48, 0.52, 0.9],
     [0.66, 6.8, 1.25, 6.4, 0.4, 0.66, 0],
@@ -163,8 +167,8 @@ export default function Scene({
     }
 
     if (reduced) {
-      camera.position.set(-9.6, 2.25, 9.4)
-      camera.lookAt(0.05, 0.05, 0)
+      camera.position.set(-9.8, 2.35, 9.6)
+      camera.lookAt(0.05, -0.25, 0)
       return
     }
 
@@ -230,14 +234,19 @@ export default function Scene({
       <directionalLight position={[-5, 6, 7]} intensity={1.5} color="#ffffff" />
       <directionalLight position={[6, 2, -4]} intensity={0.55} color="#93a6bb" />
 
-      {/* a photographic studio built from light shapes: two long strips for the
-          clearcoat to stretch down the flank, a soft box above, a warm bounce */}
-      <Environment resolution={tier === 'low' ? 128 : 256} frames={1}>
-        <Lightformer form="rect" intensity={7} position={[0, 6, 3]} scale={[14, 2, 1]} rotation={[-0.5, 0, 0]} color="#ffffff" />
-        <Lightformer form="rect" intensity={6} position={[-6, 2.2, 3]} scale={[0.4, 12, 1]} rotation={[0, -0.5, 0]} color="#ffffff" />
-        <Lightformer form="rect" intensity={5} position={[6, 1.6, 2]} scale={[0.4, 12, 1]} rotation={[0, 0.5, 0]} color="#e8eef5" />
-        <Lightformer form="rect" intensity={2.6} position={[0, -3, 3]} scale={[10, 3, 1]} rotation={[1.3, 0, 0]} color="#6d6257" />
-        <Lightformer form="circle" intensity={3} position={[3, 4, -5]} scale={4} color="#aebdcc" />
+      {/* A car studio, not a product studio. Long horizontal strips running
+          parallel to the car are what draw the single unbroken highlight down a
+          flank; vertical strips give you spots, which is what a cheap render
+          looks like. The dark gap between the upper and lower strip is the
+          horizon line you see reflected in the doors. */}
+      <Environment resolution={tier === 'low' ? 128 : tier === 'mid' ? 256 : 512} frames={1}>
+        <Lightformer form="rect" intensity={9} position={[0, 7, 1]} scale={[22, 2.4, 1]} rotation={[-Math.PI / 2, 0, 0]} color="#ffffff" />
+        <Lightformer form="rect" intensity={6.5} position={[0, 3.4, 7]} scale={[22, 1.1, 1]} rotation={[0, 0, 0]} color="#ffffff" />
+        <Lightformer form="rect" intensity={4} position={[0, 1.15, 8]} scale={[22, 0.5, 1]} rotation={[0, 0, 0]} color="#dfe8f2" />
+        <Lightformer form="rect" intensity={5} position={[0, 3.0, -7]} scale={[22, 1.4, 1]} rotation={[0, Math.PI, 0]} color="#c9d6e4" />
+        <Lightformer form="rect" intensity={2.2} position={[-9, 1.8, 0]} scale={[10, 3, 1]} rotation={[0, -Math.PI / 2, 0]} color="#f2ece2" />
+        <Lightformer form="rect" intensity={2.2} position={[9, 1.8, 0]} scale={[10, 3, 1]} rotation={[0, Math.PI / 2, 0]} color="#e6ecf2" />
+        <Lightformer form="rect" intensity={1.5} position={[0, -2, 0]} scale={[16, 16, 1]} rotation={[Math.PI / 2, 0, 0]} color="#5c5a55" />
       </Environment>
 
       {/* floor and the shadow the car sits in */}
@@ -250,10 +259,10 @@ export default function Scene({
       {tier !== 'low' && (
         <ContactShadows
           position={[0, 0.006, 0]}
-          scale={15}
-          opacity={0.95}
-          blur={2.6}
-          far={1.9}
+          scale={13}
+          opacity={1}
+          blur={2.1}
+          far={1.6}
           resolution={tier === 'mid' ? 256 : 384}
           color="#000000"
         />
@@ -265,65 +274,89 @@ export default function Scene({
         {/* glass */}
         <mesh geometry={glass}>
           <meshPhysicalMaterial
-            color="#0c1013"
-            metalness={0.32}
-            roughness={0.06}
+            color="#0a0e11"
+            metalness={0.28}
+            roughness={0.1}
             clearcoat={1}
-            clearcoatRoughness={0.02}
-            envMapIntensity={2.1}
+            clearcoatRoughness={0.04}
+            envMapIntensity={1.35}
           />
         </mesh>
-        {/* sill and lower valance, always darker than the paint */}
-        <mesh position={[0.1, 0.12, 0]}>
-          <boxGeometry args={[2.5, 0.08, CAR.W + 0.02]} />
-          <meshStandardMaterial color="#101214" roughness={0.8} />
+        {/* rocker, splitter and diffuser: everything below the shut line is a
+            darker material on a real car, and it is what visually lowers it */}
+        <mesh position={[0.16, 0.135, 0]}>
+          <boxGeometry args={[2.3, 0.075, halfWidthAt(0.16, 0.135) * 2 + 0.012]} />
+          <meshStandardMaterial color="#0f1113" roughness={0.82} />
         </mesh>
+        <mesh position={[-2.18, 0.16, 0]}>
+          <boxGeometry args={[0.42, 0.06, halfWidthAt(-2.18, 0.16) * 2 + 0.02]} />
+          <meshStandardMaterial color="#0d0f11" roughness={0.78} metalness={0.2} />
+        </mesh>
+        <mesh position={[2.18, 0.2, 0]}>
+          <boxGeometry args={[0.4, 0.14, halfWidthAt(2.18, 0.2) * 2 + 0.014]} />
+          <meshStandardMaterial color="#0d0f11" roughness={0.86} />
+        </mesh>
+
         {/* shut line down the door */}
-        <mesh position={[-0.52, 0.62, 0]}>
-          <boxGeometry args={[0.012, 0.72, CAR.W + 0.03]} />
+        <mesh position={[-0.5, 0.62, 0]}>
+          <boxGeometry args={[0.01, 0.66, halfWidthAt(-0.5, 0.62) * 2 + 0.008]} />
           <meshStandardMaterial color="#0b0d0f" roughness={0.9} />
         </mesh>
-        {/* headlamps */}
+
+        {/* headlamps, set into the corner of the nose */}
         {[-1, 1].map((s) => (
           <mesh
             key={s}
             geometry={lamp}
-            position={[-2.2, 0.6, s * (CAR.HALF - 0.36)]}
-            rotation={[0, Math.PI / 2, 0]}
+            position={[-2.19, 0.63, s * (halfWidthAt(-2.19, 0.63) - 0.2)]}
+            rotation={[0, Math.PI / 2 - s * 0.16, -0.06]}
           >
             <meshPhysicalMaterial
-              color="#dfe8f2"
-              metalness={0.1}
-              roughness={0.05}
+              color="#e8eff7"
+              metalness={0.15}
+              roughness={0.04}
               clearcoat={1}
-              transmission={0}
-              envMapIntensity={2.4}
+              clearcoatRoughness={0.02}
+              envMapIntensity={2.6}
             />
           </mesh>
         ))}
         {/* grille */}
-        <mesh position={[-2.31, 0.36, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[1.16, 0.22]} />
-          <meshStandardMaterial color="#0a0c0d" roughness={0.85} metalness={0.3} />
+        <mesh position={[-2.34, 0.37, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[halfWidthAt(-2.34, 0.37) * 1.5, 0.2]} />
+          <meshStandardMaterial color="#090b0c" roughness={0.88} metalness={0.35} />
         </mesh>
-        {/* tail bar, in the finish accent */}
-        <mesh ref={tail} geometry={rear} position={[2.43, 0.56, 0]} rotation={[0, Math.PI / 2, 0]} scale={[2.6, 1, 1]}>
+        {/* tail bar, in the finish accent, running the full width */}
+        <mesh
+          ref={tail}
+          geometry={rear}
+          position={[2.44, 0.58, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          scale={[halfWidthAt(2.44, 0.58) * 2.6, 1, 1]}
+        >
           <meshBasicMaterial />
         </mesh>
-        {/* mirrors */}
-        {[-1, 1].map((s) => (
-          <group key={s} position={[-0.62, 0.92, s * (CAR.HALF + 0.06)]}>
-            <mesh material={bodyPaint}>
-              <boxGeometry args={[0.2, 0.09, 0.12]} />
-            </mesh>
-            <mesh position={[0.02, -0.06, s * -0.06]}>
-              <boxGeometry args={[0.04, 0.05, 0.06]} />
-              <meshStandardMaterial color="#15171a" roughness={0.7} />
-            </mesh>
-          </group>
-        ))}
+        {/* mirrors, on stalks off the shoulder */}
+        {[-1, 1].map((s) => {
+          const hw = halfWidthAt(-0.56, 0.9)
+          return (
+            <group key={s} position={[-0.56, 0.9, s * hw]}>
+              <mesh position={[0, 0.02, s * 0.06]}>
+                <boxGeometry args={[0.05, 0.035, 0.12]} />
+                <meshStandardMaterial color="#15171a" roughness={0.6} metalness={0.5} />
+              </mesh>
+              <mesh material={bodyPaint} position={[0, 0.06, s * 0.15]} rotation={[0, 0, -0.12]}>
+                <boxGeometry args={[0.17, 0.085, 0.075]} />
+              </mesh>
+              <mesh position={[0.075, 0.06, s * 0.15]}>
+                <boxGeometry args={[0.012, 0.06, 0.055]} />
+                <meshStandardMaterial color="#0e1012" roughness={0.15} metalness={0.9} />
+              </mesh>
+            </group>
+          )
+        })}
         {/* badge, the only place the accent touches the nose */}
-        <mesh ref={rimLight} position={[-2.33, 0.52, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <mesh ref={rimLight} position={[-2.36, 0.53, 0]} rotation={[0, Math.PI / 2, 0]}>
           <ringGeometry args={[0.045, 0.062, 20]} />
           <meshBasicMaterial />
         </mesh>

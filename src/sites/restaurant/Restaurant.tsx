@@ -5,7 +5,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Material from './Material'
 import { DISHES, RCOPY } from './dishes'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
-import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+import {
+  canRender3D,
+  dprCap,
+  hasHighpFragment,
+  perfTier,
+  prefersReducedMotion,
+} from '../../lib/device'
 import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
 import type { Theme } from '../../ui/theme'
 
@@ -53,7 +59,8 @@ export default function Restaurant() {
   const [loop, setLoop] = useState<'always' | 'never'>('always')
   const deck = useMemo(() => ({ i: 0, t: 0 }), [])
   const reduced = prefersReducedMotion()
-  const use3D = canRender3D() && perfTier() !== 'low'
+  // this site is nothing but a shader, so float precision is a hard requirement
+  const use3D = canRender3D() && hasHighpFragment() && perfTier() !== 'low'
   const t = RCOPY[lang]
   const tk = useMemo(() => theme(lang), [lang])
 
@@ -198,13 +205,13 @@ export default function Restaurant() {
     >
       <div className="pointer-events-none fixed inset-0 z-0">
         {use3D ? (
-          <Suspense fallback={<StillWall />}>
+          <Suspense fallback={<StillWall deep={hex(d.deep)} lit={hex(d.lit)} />}>
             <Canvas frameloop={loop} dpr={dprCap()} gl={{ antialias: false }}>
               <Material deck={deck} />
             </Canvas>
           </Suspense>
         ) : (
-          <StillWall />
+          <StillWall deep={hex(d.deep)} lit={hex(d.lit)} />
         )}
       </div>
 
@@ -522,17 +529,64 @@ export default function Restaurant() {
   )
 }
 
-function StillWall() {
+/**
+ * The still. Some phones will only ever see this, so it is the same room drawn
+ * with filters instead of a placeholder: three blurred pools of heat in the
+ * dish's own colours, a vignette, and the same grain the shader lays over
+ * everything. It still changes with the dish you are on.
+ */
+function StillWall({ deep, lit }: { deep: string; lit: string }) {
   return (
     <svg viewBox="0 0 390 844" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <radialGradient id="rs" cx="50%" cy="66%" r="70%">
-          <stop offset="0" stopColor="#c65a3a" />
-          <stop offset="0.45" stopColor="#5a2410" />
-          <stop offset="1" stopColor="#140b06" />
+        <radialGradient id="rw-a" cx="42%" cy="32%" r="62%">
+          <stop offset="0" stopColor={lit} stopOpacity="0.95" />
+          <stop offset="1" stopColor={lit} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="rw-b" cx="76%" cy="56%" r="46%">
+          <stop offset="0" stopColor={lit} stopOpacity="0.62" />
+          <stop offset="1" stopColor={lit} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="rw-c" cx="20%" cy="74%" r="52%">
+          <stop offset="0" stopColor={lit} stopOpacity="0.44" />
+          <stop offset="1" stopColor={lit} stopOpacity="0" />
+        </radialGradient>
+        <filter id="rw-soft" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="38" />
+        </filter>
+        <filter id="rw-grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <radialGradient id="rw-vig" cx="50%" cy="50%" r="72%">
+          <stop offset="0.42" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.66" />
         </radialGradient>
       </defs>
-      <rect width="390" height="844" fill="url(#rs)" />
+      <rect width="390" height="844" fill={deep} />
+      <g filter="url(#rw-soft)">
+        <rect width="390" height="844" fill="url(#rw-a)" />
+        <rect width="390" height="844" fill="url(#rw-b)" />
+        <rect width="390" height="844" fill="url(#rw-c)" />
+      </g>
+      <rect width="390" height="844" fill="url(#rw-vig)" />
+      <rect
+        width="390"
+        height="844"
+        filter="url(#rw-grain)"
+        opacity="0.12"
+        style={{ mixBlendMode: 'overlay' }}
+      />
     </svg>
   )
 }
+
+const hex = (c: [number, number, number]) =>
+  '#' +
+  c
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(1, v)) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')

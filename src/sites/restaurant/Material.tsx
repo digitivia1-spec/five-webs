@@ -17,8 +17,14 @@ void main() {
 }
 `
 
+// No precision qualifier here on purpose: three prepends the renderer's, which
+// is highp and is auto-downgraded only where highp does not exist. This shader
+// genuinely needs highp -- a mediump float carries 10 bits of mantissa and every
+// hash worth using needs ~16 before fract() means anything, so under mediump the
+// noise collapses to a constant and the whole wall renders as its base colour,
+// which is near-black. Desktop ANGLE promotes mediump to highp and hides it; a
+// phone does not. hasHighpFragment() gates the canvas so the still runs instead.
 const FRAG = /* glsl */ `
-precision mediump float;
 varying vec2 vUv;
 uniform float uTime;
 uniform float uAspect;
@@ -29,8 +35,12 @@ uniform float uGrain;
 uniform float uHeat;
 uniform int uOct;
 
+// Hash without sine: stays inside a sane range instead of relying on the
+// fractional tail of a very large number.
 float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
 }
 
 float vnoise(vec2 p) {

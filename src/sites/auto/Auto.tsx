@@ -199,7 +199,7 @@ export default function Auto() {
               frameloop={loop}
               dpr={dprCap()}
               gl={{ antialias: true, powerPreference: 'high-performance' }}
-              camera={{ fov: 40, position: [-9.6, 2.25, 9.4], near: 0.1, far: 90 }}
+              camera={{ fov: 40, position: [-9.8, 2.35, 9.6], near: 0.1, far: 90 }}
             >
               <Wheel deck={deck} progress={progress} spin={spin} />
             </Canvas>
