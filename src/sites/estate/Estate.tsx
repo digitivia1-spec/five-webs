@@ -189,7 +189,7 @@ export default function Estate() {
               frameloop={loop}
               dpr={dprCap()}
               gl={{ antialias: true }}
-              camera={{ fov: 30, position: [0, 9.4, 0.02], near: 0.05, far: 60 }}
+              camera={{ fov: 30, position: [4.4, 0.95, 9.2], near: 0.05, far: 90 }}
             >
               <Massing progress={progress} focus={focus} />
             </Canvas>
@@ -205,7 +205,7 @@ export default function Estate() {
         className="pointer-events-none fixed inset-0 z-[25]"
         style={{
           background:
-            'linear-gradient(0deg,#f2f1ed 0%,rgba(242,241,237,0.94) 30%,rgba(242,241,237,0.55) 48%,rgba(242,241,237,0) 66%)',
+            'linear-gradient(0deg,#f2f1ed 0%,rgba(242,241,237,0.93) 26%,rgba(242,241,237,0.62) 41%,rgba(242,241,237,0) 58%)',
         }}
       />
 
@@ -257,8 +257,8 @@ export default function Estate() {
             <span style={{ color: STONE }}>rises</span>
           </h1>
           <p data-hero-up className="mt-6 max-w-[32ch] text-[15px] leading-[1.6] opacity-70">
-            Every plate starts flat on the ground, the way it is drawn. Scroll and
-            the drawing stands up.
+            Nine storeys on Rue Mercière. Scroll and it comes apart into the nine
+            drawings it was, then puts itself back.
           </p>
         </section>
 

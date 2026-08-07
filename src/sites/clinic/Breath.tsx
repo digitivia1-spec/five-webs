@@ -1,80 +1,24 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { Environment, Lightformer } from '@react-three/drei'
 import { perfTier, prefersReducedMotion } from '../../lib/device'
 
+const SAGE_TUBE = '#4c5747'
+const STEEL = '#cbc4b4'
+const DIAPH = '#f0ead9'
+
+function tube(points: [number, number, number][], r: number, seg: number, radial: number) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)))
+  return new THREE.TubeGeometry(curve, seg, r, radial, false)
+}
+
 /**
- * One form, breathing at eleven cycles a minute: a resting adult rate. The
- * inhale is short and the exhale is long, which is what makes it read as calm
- * rather than as a looping animation.
+ * A stethoscope, hanging. It is the one object nobody has to be told the
+ * meaning of, which is the whole job of the first screen. It sways at eleven
+ * cycles a minute, the resting breathing rate of a calm adult, so the motion
+ * says the same thing the copy does.
  */
-const VERT = /* glsl */ `
-uniform float uTime;
-uniform float uBreath;
-uniform float uAmp;
-varying vec3 vNormalW;
-varying vec3 vViewW;
-varying float vLift;
-
-float field(vec3 p, float t) {
-  float a = sin(p.x * 2.6 + t * 0.55) * sin(p.y * 2.1 - t * 0.4) * sin(p.z * 2.4 + t * 0.31);
-  float b = sin(p.y * 4.3 + t * 0.22) * 0.34;
-  float c = sin(p.x * 1.3 - p.z * 1.7 + t * 0.17) * 0.5;
-  return a * 0.6 + b + c * 0.4;
-}
-
-vec3 displaced(vec3 p, float t) {
-  return p * (1.0 + uAmp * field(p, t) + uBreath * 0.085);
-}
-
-void main() {
-  float t = uTime;
-  vec3 p = normalize(position);
-  vec3 d = displaced(p, t);
-
-  // rebuild the normal from two neighbours, otherwise the shading stays
-  // spherical while the surface is not
-  vec3 tangent = normalize(cross(p, vec3(0.0, 1.0, 0.0) + vec3(0.001)));
-  vec3 bitan = normalize(cross(p, tangent));
-  float e = 0.045;
-  vec3 d1 = displaced(normalize(p + tangent * e), t);
-  vec3 d2 = displaced(normalize(p + bitan * e), t);
-  vec3 n = normalize(cross(d1 - d, d2 - d));
-  if (dot(n, p) < 0.0) n = -n;
-
-  vLift = field(p, t);
-  vec4 world = modelMatrix * vec4(d, 1.0);
-  vNormalW = normalize(mat3(modelMatrix) * n);
-  vViewW = normalize(cameraPosition - world.xyz);
-  gl_Position = projectionMatrix * viewMatrix * world;
-}
-`
-
-const FRAG = /* glsl */ `
-precision mediump float;
-uniform vec3 uDeep;
-uniform vec3 uLit;
-uniform vec3 uRim;
-varying vec3 vNormalW;
-varying vec3 vViewW;
-varying float vLift;
-
-void main() {
-  vec3 n = normalize(vNormalW);
-  vec3 key = normalize(vec3(-0.45, 0.8, 0.6));
-  float lambert = clamp(dot(n, key) * 0.5 + 0.5, 0.0, 1.0);
-  float wrap = pow(lambert, 1.45);
-
-  float fres = pow(1.0 - clamp(dot(n, normalize(vViewW)), 0.0, 1.0), 2.3);
-
-  vec3 col = mix(uDeep, uLit, wrap);
-  col = mix(col, uRim, fres * 0.55);
-  col += vLift * 0.028;
-
-  gl_FragColor = vec4(col, 1.0);
-}
-`
-
 export default function Breath({
   progress,
   onPhase,
@@ -84,49 +28,167 @@ export default function Breath({
 }) {
   const tier = perfTier()
   const reduced = prefersReducedMotion()
-  const mesh = useRef<THREE.Mesh>(null)
+  const root = useRef<THREE.Group>(null)
   const clock = useRef(reduced ? 2.2 : 0)
 
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uBreath: { value: 0 },
-      uAmp: { value: 0.13 },
-      uDeep: { value: new THREE.Color('#5d6f58') },
-      uLit: { value: new THREE.Color('#b9c4ab') },
-      uRim: { value: new THREE.Color('#f0ead9') },
-    }),
-    [],
+  const seg = tier === 'low' ? 24 : tier === 'mid' ? 40 : 64
+  const radial = tier === 'low' ? 6 : 10
+
+  const stem = useMemo(
+    () =>
+      tube(
+        [
+          [0, -1.32, 0.04],
+          [0.06, -1.0, 0.09],
+          [0.01, -0.62, 0.06],
+          [-0.02, -0.24, 0.02],
+          [0, -0.02, 0],
+        ],
+        0.052,
+        seg,
+        radial,
+      ),
+    [seg, radial],
   )
 
-  const detail = tier === 'low' ? 24 : tier === 'mid' ? 48 : 72
+  const left = useMemo(
+    () =>
+      tube(
+        [
+          [0, -0.04, 0],
+          [-0.3, 0.26, 0.03],
+          [-0.56, 0.72, -0.02],
+          [-0.63, 1.16, -0.1],
+          [-0.5, 1.44, -0.16],
+          [-0.33, 1.53, -0.18],
+        ],
+        0.046,
+        seg,
+        radial,
+      ),
+    [seg, radial],
+  )
+
+  const right = useMemo(
+    () =>
+      tube(
+        [
+          [0, -0.04, 0],
+          [0.3, 0.26, 0.03],
+          [0.56, 0.72, -0.02],
+          [0.63, 1.16, -0.1],
+          [0.5, 1.44, -0.16],
+          [0.33, 1.53, -0.18],
+        ],
+        0.046,
+        seg,
+        radial,
+      ),
+    [seg, radial],
+  )
+
+  const rubber = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(SAGE_TUBE),
+        roughness: 0.58,
+        metalness: 0.06,
+        envMapIntensity: 0.9,
+      }),
+    [],
+  )
+  const steel = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(STEEL),
+        roughness: 0.28,
+        metalness: 0.92,
+        envMapIntensity: 1.4,
+      }),
+    [],
+  )
 
   useFrame((_, dt) => {
     if (!reduced) clock.current += Math.min(dt, 0.05)
     const t = clock.current
-    uniforms.uTime.value = t
 
     // 11 breaths a minute: 5.45s. Short in, long out, small pause.
     const cyc = (t % 5.45) / 5.45
     const b = cyc < 0.38 ? ease(cyc / 0.38) : 1 - ease((cyc - 0.38) / 0.62)
-    uniforms.uBreath.value = reduced ? 0.5 : b
     onPhase?.(reduced ? 0.5 : b)
 
-    if (mesh.current) {
+    if (root.current) {
       const p = progress.p
-      mesh.current.rotation.y = -0.35 + p * 0.9 + (reduced ? 0 : t * 0.026)
-      mesh.current.rotation.x = 0.12 - p * 0.24
-      mesh.current.position.y = 0.35 - p * 0.5
-      const s = 1 + (reduced ? 0.02 : b * 0.035) - p * 0.12
-      mesh.current.scale.setScalar(s)
+      const sway = reduced ? 0 : (b - 0.5) * 0.09
+      root.current.rotation.z = sway
+      root.current.rotation.y = -0.34 + p * 0.85 + (reduced ? 0 : Math.sin(t * 0.19) * 0.05)
+      root.current.rotation.x = 0.06 - p * 0.16
+      root.current.position.y = 0.16 - p * 0.55 + (reduced ? 0 : b * 0.045)
     }
   })
 
   return (
-    <mesh ref={mesh}>
-      <icosahedronGeometry args={[1.28, detail]} />
-      <shaderMaterial vertexShader={VERT} fragmentShader={FRAG} uniforms={uniforms} />
-    </mesh>
+    <>
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[-3, 4, 5]} intensity={1.5} color="#fff6e8" />
+      <directionalLight position={[4, 1, 3]} intensity={0.5} color="#dfe6ea" />
+
+      {/* a bright, soft room. Warm key, cool fill, nothing hard anywhere. */}
+      <Environment resolution={tier === 'low' ? 64 : 128} frames={1}>
+        <Lightformer form="rect" intensity={5} position={[0, 4, 4]} scale={[8, 4, 1]} rotation={[-0.5, 0, 0]} color="#fffaf0" />
+        <Lightformer form="rect" intensity={3} position={[-4, 1, 3]} scale={[1.2, 6, 1]} rotation={[0, -0.8, 0]} color="#e8eef2" />
+        <Lightformer form="rect" intensity={2.4} position={[4, 0.5, 2]} scale={[1.2, 6, 1]} rotation={[0, 0.8, 0]} color="#f6efe2" />
+        <Lightformer form="circle" intensity={1.6} position={[0, -3.5, 2]} scale={5} rotation={[1.4, 0, 0]} color="#cfd8c6" />
+      </Environment>
+
+      <group ref={root} scale={0.78}>
+        <mesh geometry={stem} material={rubber} />
+        <mesh geometry={left} material={rubber} />
+        <mesh geometry={right} material={rubber} />
+
+        {/* the Y, and the sprung binaural where the two tubes meet */}
+        <mesh position={[0, -0.03, 0.005]} material={steel}>
+          <sphereGeometry args={[0.075, 18, 14]} />
+        </mesh>
+        <mesh position={[0, 0.09, 0.005]} material={steel}>
+          <cylinderGeometry args={[0.032, 0.05, 0.16, 14]} />
+        </mesh>
+
+        {/* ear tips */}
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.33, 1.53, -0.18]} rotation={[0, 0, s * 0.6]}>
+            <mesh material={steel}>
+              <cylinderGeometry args={[0.036, 0.042, 0.1, 14]} />
+            </mesh>
+            <mesh position={[s * 0.05, 0.03, 0]} scale={[1, 0.78, 1]}>
+              <sphereGeometry args={[0.062, 16, 12]} />
+              <meshStandardMaterial color="#2c352a" roughness={0.85} metalness={0.02} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* chestpiece: stem, drum, and the diaphragm you actually press */}
+        <group position={[0, -1.5, 0.05]} rotation={[0.34, -0.16, 0.05]}>
+          <mesh position={[0, 0.17, 0]} material={steel}>
+            <cylinderGeometry args={[0.045, 0.06, 0.2, 14]} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} material={steel}>
+            <cylinderGeometry args={[0.33, 0.34, 0.105, tier === 'low' ? 20 : 40]} />
+          </mesh>
+          <mesh position={[0, 0, 0.057]}>
+            <circleGeometry args={[0.295, tier === 'low' ? 20 : 40]} />
+            <meshStandardMaterial color={DIAPH} roughness={0.32} metalness={0.05} envMapIntensity={1.2} />
+          </mesh>
+          <mesh position={[0, 0, 0.059]} material={steel}>
+            <ringGeometry args={[0.295, 0.335, tier === 'low' ? 20 : 40]} />
+          </mesh>
+          {/* the bell on the reverse */}
+          <mesh position={[0, 0, -0.056]} rotation={[Math.PI / 2, 0, 0]} material={steel}>
+            <cylinderGeometry args={[0.15, 0.2, 0.06, 24]} />
+          </mesh>
+        </group>
+      </group>
+    </>
   )
 }
 

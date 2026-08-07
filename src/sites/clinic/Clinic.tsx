@@ -148,7 +148,7 @@ export default function Clinic() {
               frameloop={loop}
               dpr={dprCap()}
               gl={{ antialias: true, alpha: true }}
-              camera={{ fov: 34, position: [0, 0, 6.3] }}
+              camera={{ fov: 32, position: [0.15, 0.1, 5.9] }}
             >
               <Breath progress={progress} onPhase={onPhase} />
             </Canvas>
@@ -345,20 +345,24 @@ function Panel({
 }
 
 /** No-WebGL still. The same form, held at the top of an exhale. */
+/** No-WebGL still: the same object, drawn flat. */
 function StillForm() {
   return (
-    <svg viewBox="0 0 390 560" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <radialGradient id="cl-b" cx="38%" cy="32%" r="72%">
-          <stop offset="0" stopColor="#c3cdb4" />
-          <stop offset="0.6" stopColor="#8b9b81" />
-          <stop offset="1" stopColor="#5d6f58" />
-        </radialGradient>
-      </defs>
-      <path
-        d="M195 112 C268 112 322 168 322 246 C322 322 268 384 196 384 C122 384 68 322 68 246 C68 168 122 112 195 112 Z"
-        fill="url(#cl-b)"
-      />
+    <svg viewBox="0 0 390 560" className="h-full w-full" preserveAspectRatio="xMidYMid meet">
+      <g fill="none" strokeLinecap="round">
+        <path d="M148 96 C120 150 118 210 150 250 C176 282 190 300 194 330" stroke="#4c5747" strokeWidth="15" />
+        <path d="M242 96 C270 150 272 210 240 250 C214 282 200 300 196 330" stroke="#4c5747" strokeWidth="15" />
+        <circle cx="196" cy="332" r="12" fill="#cbc4b4" stroke="none" />
+        <path d="M196 344 L196 380" stroke="#cbc4b4" strokeWidth="13" />
+        {[148, 242].map((x) => (
+          <g key={x}>
+            <path d={`M${x} 96 L${x + (x < 200 ? 10 : -10)} 78`} stroke="#cbc4b4" strokeWidth="12" />
+            <circle cx={x + (x < 200 ? 14 : -14)} cy="72" r="12" fill="#2c352a" stroke="none" />
+          </g>
+        ))}
+        <ellipse cx="196" cy="432" rx="62" ry="58" fill="#cbc4b4" stroke="none" />
+        <ellipse cx="196" cy="432" rx="50" ry="46" fill="#f0ead9" stroke="none" />
+      </g>
     </svg>
   )
 }
