@@ -37,6 +37,20 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Arabic letterforms join. Tracking pulls them apart into gibberish, so any
+   tracking utility is cancelled inside an Arabic subtree, and the mono stack
+   falls back to a face that actually has the glyphs. */
+[lang='ar'] * {
+  letter-spacing: normal !important;
+}
+[lang='ar'] .font-mono {
+  font-family: 'IBM Plex Sans Arabic', ui-monospace, monospace;
+}
+
+.no-bar::-webkit-scrollbar {
+  display: none;
+}
+
 canvas {
   touch-action: none;
   display: block;

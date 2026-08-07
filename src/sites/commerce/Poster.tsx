@@ -1,61 +1,65 @@
 /**
- * Fallback for no-WebGL / low-tier devices. Not a placeholder: the same object,
- * drawn as a hard-edged axonometric plate. It has to look chosen.
+ * Fallback for no-WebGL / low-tier devices. The same object, drawn flat and
+ * deliberately: a hard-edged front elevation, the way it would appear on the
+ * box, not a placeholder where the render should have been.
  */
 export default function Poster() {
-  const holes: JSX.Element[] = []
-  for (let r = 0; r < 15; r++) {
-    for (let c = 0; c < 7; c++) {
-      const x = 92 + c * 15.5 + (r % 2 ? 7.75 : 0)
-      const y = 118 + r * 13.4 + (c * 15.5) * 0.34
-      const nx = Math.abs(c - 3.2) / 3.6
-      const ny = Math.abs(r - 7) / 7.6
-      if (Math.pow(nx, 5) + Math.pow(ny, 5) > 1) continue
-      holes.push(<circle key={`${r}-${c}`} cx={x} cy={y} r="2.5" fill="#0b0a09" opacity="0.85" />)
-    }
-  }
-
   return (
     <div className="grid h-full w-full place-items-center bg-[#0a0908]">
       <svg viewBox="0 0 390 620" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
         <defs>
-          <radialGradient id="glow" cx="42%" cy="34%" r="62%">
+          <radialGradient id="hp-glow" cx="50%" cy="34%" r="66%">
             <stop offset="0" stopColor="#2b2721" />
             <stop offset="1" stopColor="#0a0908" />
           </radialGradient>
-          <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#221f1a" />
-            <stop offset="1" stopColor="#15130f" />
+          <linearGradient id="hp-cup" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#3a352f" />
+            <stop offset="1" stopColor="#1b1815" />
           </linearGradient>
-          <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#9c968d" />
-            <stop offset="0.45" stopColor="#cfc9bf" />
-            <stop offset="1" stopColor="#6d6860" />
-          </linearGradient>
-          <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#e4ded4" />
-            <stop offset="1" stopColor="#8d8781" />
+          <linearGradient id="hp-metal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ded7cb" />
+            <stop offset="0.55" stopColor="#9a948a" />
+            <stop offset="1" stopColor="#5f5a53" />
           </linearGradient>
         </defs>
 
-        <rect width="390" height="620" fill="url(#glow)" />
+        <rect width="390" height="620" fill="url(#hp-glow)" />
 
-        {/* body */}
-        <polygon points="84,110 236,162 236,470 84,418" fill="url(#front)" />
-        <polygon points="236,162 300,132 300,440 236,470" fill="url(#side)" />
-        <polygon points="84,110 148,80 300,132 236,162" fill="url(#top)" />
+        {/* band */}
+        <path
+          d="M96 330 C96 180 140 128 195 128 C250 128 294 180 294 330"
+          fill="none"
+          stroke="url(#hp-metal)"
+          strokeWidth="13"
+          strokeLinecap="round"
+        />
+        <path
+          d="M133 158 C155 136 235 136 257 158"
+          fill="none"
+          stroke="#16130f"
+          strokeWidth="24"
+          strokeLinecap="round"
+        />
 
-        {holes}
+        {/* cups */}
+        {[96, 294].map((cx) => (
+          <g key={cx}>
+            <ellipse cx={cx} cy="356" rx="46" ry="58" fill="url(#hp-cup)" />
+            <ellipse cx={cx} cy="356" rx="46" ry="58" fill="none" stroke="#8b857b" strokeWidth="2" />
+            <ellipse cx={cx} cy="356" rx="22" ry="27" fill="url(#hp-metal)" />
+            <ellipse cx={cx} cy="356" rx="24" ry="29" fill="none" stroke="#ff4a1c" strokeWidth="2.5" />
+            <circle cx={cx + 12} cy="356" r="2.6" fill="#0d0c0b" />
+          </g>
+        ))}
 
-        {/* level wheel on the flank */}
-        <ellipse cx="268" cy="252" rx="12" ry="26" fill="#8f8a82" />
-        <ellipse cx="268" cy="252" rx="6" ry="14" fill="#5f5a53" />
-
-        {/* indicator */}
-        <circle cx="120" cy="392" r="4" fill="#ff4a1c" />
-
-        {/* seam */}
-        <polyline points="84,352 236,404 300,374" fill="none" stroke="#000" opacity="0.5" strokeWidth="1.5" />
+        {/* cable */}
+        <path
+          d="M96 414 C90 452 104 470 92 508"
+          fill="none"
+          stroke="#1a1815"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
 
         <text
           x="24"
@@ -66,7 +70,7 @@ export default function Poster() {
           fontSize="10"
           letterSpacing="3"
         >
-          MONOLITH 01 — STILL VIEW
+          HEADPHONES 01 — STILL VIEW
         </text>
       </svg>
     </div>

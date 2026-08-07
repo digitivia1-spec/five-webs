@@ -1,52 +1,63 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
-import Monolith from './Monolith'
+import Headphones from './Headphones'
 import Poster from './Poster'
-import { createSpin, useSpinDrag, nudge } from './spin'
+import SlideToAdd from './SlideToAdd'
+import { createSpin, useSpinDrag, nudge, type Spin } from './spin'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 
+const PRICE = '£349'
+
 const FACES = [
   {
-    tag: 'FACE 01 / FRONT',
-    title: 'Acoustic plate',
-    body: 'Perforated aluminium, ceramic-filled. The panel is dead: nothing on it rings back at the driver.',
+    tag: 'FACE 01 / CUP',
+    title: 'The cup',
+    body: 'One turned aluminium disc, one moulded shell. No screws on the outside, because a screw on the outside is a decision someone gave up on.',
     stats: [
-      ['148', 'perforations'],
-      ['0.9 mm', 'wall'],
+      ['40 mm', 'driver'],
+      ['284 g', 'pair'],
     ],
   },
   {
-    tag: 'FACE 02 / FLANK',
-    title: 'Thermal flank',
-    body: 'Nine passive vents cut straight through the billet. The amplifier has never been measured throttling.',
+    tag: 'FACE 02 / BAND',
+    title: 'The band',
+    body: 'Sprung steel under a leather crown. It holds 3.1 newtons at your head, measured, not guessed, and it holds it after a thousand flexes.',
     stats: [
-      ['9', 'vents'],
-      ['41 °C', 'peak'],
+      ['3.1 N', 'clamp'],
+      ['1,000', 'flex cycles'],
     ],
   },
   {
-    tag: 'FACE 03 / REAR',
-    title: 'Port and inlay',
-    body: 'Tuned to 41 Hz. The disc is not a badge, it is 340 grams of ceramic sitting where the cabinet wants to move.',
+    tag: 'FACE 03 / SCALE',
+    title: 'The scale',
+    body: 'Eleven detents a side, laser-etched into the yoke. You find your number once and you never hunt for it again in the dark.',
     stats: [
-      ['41 Hz', 'tuning'],
-      ['340 g', 'inlay'],
+      ['11', 'detents'],
+      ['22 mm', 'travel'],
     ],
   },
   {
-    tag: 'FACE 04 / CONTROL',
-    title: 'Level wheel',
-    body: 'One control on the whole object. Twenty-six machined detents, no screen, no app, no pairing ritual.',
+    tag: 'FACE 04 / CABLE',
+    title: 'The cable',
+    body: 'It comes out of one cup and it comes out of your hand. When it frays in year six you buy a cable, not a pair of headphones.',
     stats: [
-      ['26', 'detents'],
-      ['1', 'control'],
+      ['1.4 m', 'length'],
+      ['3.5 mm', 'both ends'],
     ],
   },
 ]
@@ -56,6 +67,7 @@ export default function Commerce() {
   const progress = useMemo(() => ({ p: 0 }), [])
   const [face, setFace] = useState(0)
   const [hinted, setHinted] = useState(false)
+  const [bag, setBag] = useState(0)
   const [loop, setLoop] = useState<'always' | 'never'>('always')
   const reduced = prefersReducedMotion()
   const use3D = canRender3D() && perfTier() !== 'low'
@@ -63,24 +75,33 @@ export default function Commerce() {
   const root = useRef<HTMLDivElement>(null)
   const readout = useRef<HTMLSpanElement>(null)
   const dial = useRef<SVGCircleElement>(null)
+  const bagChip = useRef<HTMLSpanElement>(null)
 
   useSmoothScroll()
   useScrollTriggerCleanup()
 
-  if (import.meta.env.DEV) {
-    ;(window as unknown as Record<string, unknown>).__dbg = { spin, progress }
-  }
-
   const onFirstDrag = useCallback(() => setHinted(true), [])
   const pad = useSpinDrag(spin, onFirstDrag)
 
-  // Face + readout are driven straight off the physics object. Only a face
-  // change costs a React render; the degree readout writes to the DOM.
+  const onAdd = useCallback(
+    (n: number) => {
+      setBag((b) => Math.max(0, b + n))
+      if (!prefersReducedMotion() && bagChip.current) {
+        gsap.fromTo(
+          bagChip.current,
+          { scale: 0.4, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.5, ease: 'mass' },
+        )
+      }
+    },
+    [],
+  )
+
   useEffect(() => {
     let raf = 0
     let last = -1
-    const loop = () => {
-      raf = requestAnimationFrame(loop)
+    const loopFn = () => {
+      raf = requestAnimationFrame(loopFn)
       const deg = ((((spin.angle * 180) / Math.PI) % 360) + 360) % 360
       if (readout.current) readout.current.textContent = deg.toFixed(0).padStart(3, '0')
       if (dial.current) dial.current.style.transform = `rotate(${deg}deg)`
@@ -89,18 +110,16 @@ export default function Commerce() {
         setFace(spin.face)
       }
     }
-    raf = requestAnimationFrame(loop)
+    raf = requestAnimationFrame(loopFn)
     return () => cancelAnimationFrame(raf)
   }, [spin])
 
-  // Nothing renders while the tab is in the background.
   useEffect(() => {
     const onVis = () => setLoop(document.hidden ? 'never' : 'always')
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
-  // Scroll -> camera depth. One scrub for the whole document.
   useEffect(() => {
     if (reduced) return
     const st = ScrollTrigger.create({
@@ -115,11 +134,8 @@ export default function Commerce() {
     return () => st.kill()
   }, [progress, reduced])
 
-  // Hero type + reveals
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      // The still version has to be complete on its own, so visibility is
-      // restored before any decision about motion.
       gsap.set('[data-hero-line]', { opacity: 1 })
       if (reduced) return
       gsap.set('[data-buybar]', { yPercent: 100 })
@@ -128,7 +144,7 @@ export default function Commerce() {
         yPercent: 110,
         duration: 1.1,
         ease: 'mass',
-        stagger: { each: 0.026, from: 'start' },
+        stagger: { each: 0.026 },
         delay: 0.15,
       })
       gsap.from('[data-hero-meta]', {
@@ -144,9 +160,12 @@ export default function Commerce() {
         overwrite: 'auto',
         duration: 0.7,
         ease: 'mass',
-        scrollTrigger: { trigger: '[data-after-hero]', start: 'top 85%', toggleActions: 'play none none reverse' },
+        scrollTrigger: {
+          trigger: '[data-after-hero]',
+          start: 'top 85%',
+          toggleActions: 'play none none reverse',
+        },
       })
-      // hero clears out before it can slide under the fixed header
       gsap.to('[data-hero]', {
         opacity: 0,
         yPercent: -6,
@@ -169,8 +188,6 @@ export default function Commerce() {
 
   return (
     <div ref={root} className="relative bg-[#0a0908] text-[#efe9e1]">
-      {/* ---- object layer ---- */}
-      {/* light well the object sits in, so it is lit by the page, not floating in void */}
       <div
         className="pointer-events-none fixed inset-0 z-0"
         style={{
@@ -185,9 +202,9 @@ export default function Commerce() {
               frameloop={loop}
               dpr={dprCap()}
               gl={{ antialias: true, powerPreference: 'high-performance' }}
-              camera={{ fov: 32, position: [0, 0, 6.6], near: 0.1, far: 40 }}
+              camera={{ fov: 32, position: [0, 0.05, 8.6], near: 0.1, far: 40 }}
             >
-              <Monolith spin={spin} progress={progress} />
+              <Headphones spin={spin} progress={progress} />
             </Canvas>
           </Suspense>
         ) : (
@@ -195,16 +212,13 @@ export default function Commerce() {
         )}
       </div>
 
-      {/* ---- drag pad: horizontal spins the object, vertical still scrolls ---- */}
       <div
         ref={pad}
         aria-hidden
-        className="fixed inset-x-0 top-[14dvh] z-20 h-[58dvh]"
+        className="fixed inset-x-0 top-[13dvh] z-20 h-[58dvh]"
         style={{ touchAction: 'pan-y' }}
       />
 
-      {/* ---- reading scrim: the object passes under the copy at every scroll
-           station, so the copy carries its own contrast floor ---- */}
       <div
         className="pointer-events-none fixed inset-0 z-[25]"
         style={{
@@ -213,7 +227,6 @@ export default function Commerce() {
         }}
       />
 
-      {/* ---- grain ---- */}
       <div
         className="pointer-events-none fixed inset-0 z-[45] opacity-[0.055] mix-blend-overlay"
         style={{
@@ -222,24 +235,24 @@ export default function Commerce() {
         }}
       />
 
-      {/* ---- content ---- */}
       <div className="relative z-30">
-        <Header />
+        <Header bag={bag} bagChip={bagChip} />
         <Hero hinted={hinted} readout={readout} dial={dial} />
         <span data-after-hero />
         <SpecSection face={face} spin={spin} />
-        <NearSection />
-        <PassSection />
+        <CupSection />
+        <BandSection />
+        <PadSection />
         <SpecSheet />
         <BuySection />
       </div>
 
-      <BuyBar />
+      <BuyBar onAdd={onAdd} />
     </div>
   )
 }
 
-function Header() {
+function Header({ bag, bagChip }: { bag: number; bagChip: React.RefObject<HTMLSpanElement> }) {
   return (
     <header
       className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 pb-6 pt-[calc(0.9rem+var(--safe-t))]"
@@ -252,11 +265,21 @@ function Header() {
     >
       <Link
         to="/"
-        className="pointer-events-auto -m-3 flex min-h-[44px] min-w-[44px] items-center p-3 font-mono text-[11px] tracking-[0.28em] text-[#efe9e1]"
+        className="pointer-events-auto -m-3 flex min-h-[44px] min-w-[44px] items-center p-3 font-mono text-[11px] tracking-[0.28em]"
       >
         KILN
       </Link>
-      <span className="font-mono text-[10px] tracking-[0.24em] text-white/40">01 / 01</span>
+      <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-white/45">
+        BAG
+        <span
+          ref={bagChip}
+          className={`grid h-6 min-w-6 place-items-center px-1 text-[11px] tabular-nums ${
+            bag > 0 ? 'bg-[#ff4a1c] text-[#0a0908]' : 'border border-white/20 text-white/45'
+          }`}
+        >
+          {bag}
+        </span>
+      </span>
     </header>
   )
 }
@@ -281,7 +304,7 @@ function Hero({
       >
         <span className="h-px w-8 bg-[#ff4a1c]" />
         <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-white/55">
-          Shelf speaker, one unit
+          Closed back, wired, one size
         </span>
       </div>
 
@@ -289,34 +312,27 @@ function Hero({
         <h1 className="font-display leading-[0.8] tracking-[-0.045em]">
           <span className="block overflow-hidden">
             <span data-hero-line className="block text-[23vw] opacity-0 sm:text-[104px]">
-              MONO
+              HEAD
             </span>
           </span>
           <span className="block overflow-hidden">
-            <span data-hero-line className="block text-[23vw] opacity-0 sm:text-[104px]">
-              LITH
+            <span data-hero-line className="block text-[15.6vw] opacity-0 sm:text-[70px]">
+              PHONES
             </span>
           </span>
           <span className="block overflow-hidden">
-            <span
-              data-hero-line
-              className="block text-[23vw] text-[#ff4a1c] opacity-0 sm:text-[104px]"
-            >
+            <span data-hero-line className="block text-[23vw] text-[#ff4a1c] opacity-0 sm:text-[104px]">
               01
             </span>
           </span>
         </h1>
 
-        <p
-          data-hero-meta
-          className="mt-6 max-w-[30ch] text-[15px] leading-[1.5] text-white/60"
-        >
-          Machined from one billet, filled with ceramic, tuned once and never
-          updated over the air.
+        <p data-hero-meta className="mt-6 max-w-[30ch] text-[15px] leading-[1.5] text-white/60">
+          A cable, two cups and a band. Nothing pairs, nothing updates, nothing
+          asks you to sign in.
         </p>
       </div>
 
-      {/* rotation instrument — sits in the thumb band, reads the live physics */}
       <div
         data-hero-meta
         className="pointer-events-none mt-8 flex items-center gap-3 font-mono text-[11px] tracking-[0.2em] text-white/45"
@@ -335,47 +351,40 @@ function Hero({
         <span>
           <span ref={readout}>000</span>°
         </span>
-        <span
-          className={`transition-opacity duration-500 ${hinted ? 'opacity-0' : 'opacity-100'}`}
-        >
-          — drag the object
+        <span className={`transition-opacity duration-500 ${hinted ? 'opacity-0' : 'opacity-100'}`}>
+          — drag to turn them
         </span>
       </div>
     </section>
   )
 }
 
-function SpecSection({ face, spin }: { face: number; spin: ReturnType<typeof createSpin> }) {
+function SpecSection({ face, spin }: { face: number; spin: Spin }) {
   const f = FACES[face]
   return (
-    <section className="relative min-h-[210dvh] px-5">
-      {/* one viewport tall and bottom-aligned: the copy never drifts up into
-          the object, whatever the object is doing */}
+    <section className="relative min-h-[230dvh] px-5">
       <div className="sticky top-0 flex h-[100dvh] flex-col justify-end pb-[calc(6rem+var(--safe-b))]">
         <div key={face} className="animate-[swap_.5s_ease-out]">
           <p className="font-mono text-[11px] tracking-[0.3em] text-[#ff4a1c]">{f.tag}</p>
           <h2 className="mt-3 font-display text-[12vw] leading-[0.92] tracking-[-0.035em] sm:text-[54px]">
             {f.title}
           </h2>
-          <p className="mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-white/60">{f.body}</p>
+          <p className="mt-4 max-w-[34ch] text-[15px] leading-[1.55] text-white/65">{f.body}</p>
           <dl className="mt-6 flex gap-8">
             {f.stats.map(([v, k]) => (
               <div key={k}>
                 <dt className="font-display text-2xl tracking-tight">{v}</dt>
-                <dd className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
-                  {k}
-                </dd>
+                <dd className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">{k}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        {/* touch equivalent for anyone who cannot fling: exact quarter turns */}
         <div className="mt-7 flex items-center gap-2">
-          <FaceBtn label="Rotate to previous face" onClick={() => nudge(spin, -1)}>
+          <FaceBtn label="Turn to previous face" onClick={() => nudge(spin, -1)}>
             <path d="M14 5 L7 12 L14 19" />
           </FaceBtn>
-          <FaceBtn label="Rotate to next face" onClick={() => nudge(spin, 1)}>
+          <FaceBtn label="Turn to next face" onClick={() => nudge(spin, 1)}>
             <path d="M10 5 L17 12 L10 19" />
           </FaceBtn>
           <div className="ms-2 flex gap-1.5" aria-hidden>
@@ -390,7 +399,6 @@ function SpecSection({ face, spin }: { face: number; spin: ReturnType<typeof cre
           </div>
         </div>
       </div>
-
       <style>{`@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}`}</style>
     </section>
   )
@@ -419,44 +427,83 @@ function FaceBtn({
   )
 }
 
-function NearSection() {
+function Panel({
+  kicker,
+  title,
+  body,
+  align = 'start',
+}: {
+  kicker: string
+  title: React.ReactNode
+  body: string
+  align?: 'start' | 'end'
+}) {
   return (
     <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]">
-      <div data-rise className="ms-auto max-w-[30ch] text-end">
-        <p className="font-mono text-[11px] tracking-[0.3em] text-white/40">CLOSE</p>
-        <h2 className="mt-3 font-display text-[11vw] leading-[0.95] tracking-[-0.03em] sm:text-[48px]">
-          Down to the hole
+      <div
+        data-rise
+        className={align === 'end' ? 'ms-auto max-w-[30ch] text-end' : 'max-w-[32ch]'}
+      >
+        <p className="font-mono text-[11px] tracking-[0.3em] text-white/40">{kicker}</p>
+        <h2 className="mt-3 font-display text-[12vw] leading-[0.92] tracking-[-0.035em] sm:text-[52px]">
+          {title}
         </h2>
-        <p className="mt-4 text-[15px] leading-[1.55] text-white/60">
-          Each perforation is drilled, not punched. Punching work-hardens the rim
-          and the rim is what you hear at 8 kHz.
-        </p>
+        <p className="mt-4 text-[15px] leading-[1.55] text-white/65">{body}</p>
       </div>
     </section>
   )
 }
 
-function PassSection() {
+function CupSection() {
   return (
-    <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]">
-      <div data-rise className="max-w-[32ch]">
-        <p className="font-mono text-[11px] tracking-[0.3em] text-white/40">INSIDE</p>
-        <h2 className="mt-3 font-display text-[13vw] leading-[0.9] tracking-[-0.04em] sm:text-[56px]">
-          Mass is
+    <Panel
+      kicker="CLOSE"
+      align="end"
+      title={
+        <>
+          Turned, not
           <br />
-          the feature
-        </h2>
-        <p className="mt-4 text-[15px] leading-[1.55] text-white/60">
-          4.1 kg for a speaker this size is absurd until you hold one and nothing
-          in the enclosure moves except the air.
-        </p>
-      </div>
-    </section>
+          moulded
+        </>
+      }
+      body="The outer disc is cut from bar stock on a lathe, then bead-blasted. A moulded cup costs four pounds less and rings like a bell."
+    />
   )
 }
 
-/** The spec sheet is the one flat, opaque moment on the page. After four
- *  screens of a floating object, the material change is the point. */
+function BandSection() {
+  return (
+    <Panel
+      kicker="OVERHEAD"
+      title={
+        <>
+          Weight you
+          <br />
+          stop noticing
+        </>
+      }
+      body="284 grams for the pair, and the crown spreads it over 90 millimetres of your scalp. The number that matters is not the mass, it is the pressure."
+    />
+  )
+}
+
+function PadSection() {
+  return (
+    <Panel
+      kicker="CONTACT"
+      align="end"
+      title={
+        <>
+          The part
+          <br />
+          that dies
+        </>
+      }
+      body="Foam collapses. Everyone's does. These come off with a twist and the replacements are stocked for ten years, not until the next model."
+    />
+  )
+}
+
 function SpecSheet() {
   return (
     <section className="relative bg-[#0a0908] px-5 pb-[10dvh] pt-[12dvh]">
@@ -468,21 +515,27 @@ function SpecSheet() {
         className="pointer-events-none absolute inset-x-0 -bottom-[14dvh] h-[14dvh]"
         style={{ background: 'linear-gradient(0deg, rgba(10,9,8,0) 0%, #0a0908 100%)' }}
       />
-      <ul className="border-t border-white/10 font-mono text-[12px]">
+      <p data-rise className="font-mono text-[11px] tracking-[0.3em] text-white/40">
+        THE WHOLE SHEET
+      </p>
+      <ul className="mt-6 border-t border-white/10 font-mono text-[12px]">
         {[
-          ['Mass', '4.1 kg'],
-          ['Amplifier', '40 W class-D'],
-          ['Input', 'USB-C, optical'],
+          ['Driver', '40 mm, paper composite'],
+          ['Impedance', '32 Ω'],
+          ['Sensitivity', '104 dB / mW'],
+          ['Mass', '284 g, pair, no cable'],
+          ['Cable', '1.4 m, 3.5 mm, detachable'],
+          ['Pads', 'Slow-recovery foam, £24'],
           ['Finish', 'Bead-blast, clear anodised'],
-          ['Made', 'Cell 3, Wednesday runs'],
+          ['Warranty', 'Five years, parts stocked ten'],
         ].map(([k, v]) => (
           <li
             key={k}
             data-rise
-            className="flex min-h-[52px] items-center justify-between border-b border-white/10 py-3"
+            className="flex min-h-[52px] items-center justify-between gap-4 border-b border-white/10 py-3"
           >
             <span className="uppercase tracking-[0.18em] text-white/40">{k}</span>
-            <span className="text-white/85">{v}</span>
+            <span className="text-end text-white/85">{v}</span>
           </li>
         ))}
       </ul>
@@ -492,43 +545,31 @@ function SpecSheet() {
 
 function BuySection() {
   return (
-    <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(9.5rem+var(--safe-b))]">
+    <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(10rem+var(--safe-b))]">
       <div data-rise>
-        <p className="font-mono text-[11px] tracking-[0.3em] text-[#ff4a1c]">IN STOCK — 12</p>
+        <p className="font-mono text-[11px] tracking-[0.3em] text-[#ff4a1c]">IN STOCK — 40</p>
         <h2 className="mt-3 font-display text-[17vw] leading-[0.85] tracking-[-0.05em] sm:text-[76px]">
-          Take one
+          Put them
           <br />
-          home
+          on
         </h2>
-        <p className="mt-5 max-w-[32ch] text-[15px] leading-[1.55] text-white/60">
-          Ships in the crate it was measured in. Thirty days to send it back, we
-          pay the freight both ways.
+        <p className="mt-5 max-w-[32ch] text-[15px] leading-[1.55] text-white/65">
+          Ships flat in a card box. Thirty days to send them back, we pay the
+          freight both ways.
         </p>
       </div>
     </section>
   )
 }
 
-function BuyBar() {
+function BuyBar({ onAdd }: { onAdd: (n: number) => void }) {
   return (
     <div
       data-buybar
       className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0a0908] px-4 pb-[calc(0.75rem+var(--safe-b))] pt-3"
+      style={{ paddingLeft: 'calc(1rem + var(--safe-l))', paddingRight: 'calc(1rem + var(--safe-r))' }}
     >
-      <div className="flex items-center gap-3">
-        <div className="min-w-0">
-          <p className="font-display text-xl leading-none tracking-tight">£1,290</p>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
-            inc. VAT
-          </p>
-        </div>
-        <button
-          type="button"
-          className="ms-auto min-h-[52px] flex-1 bg-[#ff4a1c] px-6 font-display text-[15px] uppercase tracking-[0.08em] text-[#0a0908] transition-transform duration-100 active:scale-[0.985] active:bg-[#e63d12]"
-        >
-          Add to bag
-        </button>
-      </div>
+      <SlideToAdd price={PRICE} onAdd={onAdd} />
     </div>
   )
 }

@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 
 const SITES = [
-  { n: '01', to: '/commerce', name: 'Monolith', kind: 'E-commerce', ready: true },
-  { n: '02', to: '/clinic', name: 'Marra', kind: 'Clinic', ready: false },
-  { n: '03', to: '/estate', name: 'Section', kind: 'Real estate', ready: false },
-  { n: '04', to: '/restaurant', name: 'Tanoor', kind: 'Restaurant', ready: false },
-  { n: '05', to: '/automotive', name: 'Torque', kind: 'Automotive', ready: false },
+  { n: '01', to: '/commerce', name: 'Kiln', kind: 'E-commerce', ready: true },
+  { n: '02', to: '/clinic', name: 'Marra', kind: 'Clinic', ready: true },
+  { n: '03', to: '/estate', name: 'Section', kind: 'Real estate', ready: true },
+  { n: '04', to: '/restaurant', name: 'Tanoor', kind: 'Restaurant', ready: true },
+  { n: '05', to: '/automotive', name: 'Torque', kind: 'Automotive', ready: true },
 ]
 
 export default function Directory() {

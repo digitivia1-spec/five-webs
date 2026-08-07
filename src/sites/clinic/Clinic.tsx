@@ -1,0 +1,322 @@
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { Link } from 'react-router-dom'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Breath from './Breath'
+import Booking from './Booking'
+import { COPY, type Lang } from './copy'
+import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
+import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
+
+gsap.registerPlugin(ScrollTrigger)
+
+const INK = '#2a2c27'
+const SAGE = '#5d6f58'
+const PAPER = '#f6f2e9'
+
+export default function Clinic() {
+  const [lang, setLang] = useState<Lang>('en')
+  const [loop, setLoop] = useState<'always' | 'never'>('always')
+  const progress = useMemo(() => ({ p: 0 }), [])
+  const reduced = prefersReducedMotion()
+  const use3D = canRender3D() && perfTier() !== 'low'
+  const t = COPY[lang]
+
+  const root = useRef<HTMLDivElement>(null)
+  const pulse = useRef<HTMLSpanElement>(null)
+  const bookRef = useRef<HTMLDivElement>(null)
+  const canvasWrap = useRef<HTMLDivElement>(null)
+
+  useSmoothScroll()
+  useScrollTriggerCleanup()
+
+  useEffect(() => {
+    const onVis = () => setLoop(document.hidden ? 'never' : 'always')
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  useEffect(() => {
+    if (reduced) return
+    const st = ScrollTrigger.create({
+      trigger: root.current!,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: true,
+      onUpdate: (self) => {
+        progress.p = self.progress
+        // the form is a presence, not a backdrop: it recedes once the reading
+        // starts, so nothing is ever set on top of a saturated field
+        if (canvasWrap.current) {
+          const f = Math.min(1, Math.max(0, (self.progress - 0.2) / 0.3))
+          canvasWrap.current.style.opacity = String(1 - f * 0.86)
+        }
+      },
+    })
+    return () => st.kill()
+  }, [progress, reduced])
+
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.set('[data-slow]', { opacity: 1 })
+      if (reduced) return
+      gsap.set('[data-cta]', { yPercent: 130 })
+      gsap.from('[data-hero-slow]', {
+        opacity: 0,
+        y: 20,
+        duration: 1.4,
+        ease: 'breath',
+        stagger: 0.16,
+        delay: 0.2,
+      })
+      gsap.utils.toArray<HTMLElement>('[data-slow]').forEach((el) => {
+        gsap.from(el, {
+          opacity: 0,
+          y: 22,
+          duration: 1.25,
+          ease: 'breath',
+          scrollTrigger: { trigger: el, start: 'top 86%' },
+        })
+      })
+      ScrollTrigger.create({
+        trigger: '[data-after-hero]',
+        start: 'top 80%',
+        onEnter: () => gsap.to('[data-cta]', { yPercent: 0, duration: 1.1, ease: 'breath' }),
+        onLeaveBack: () => gsap.to('[data-cta]', { yPercent: 130, duration: 0.9, ease: 'breath' }),
+      })
+      ScrollTrigger.create({
+        trigger: bookRef.current!,
+        start: 'top 75%',
+        onEnter: () => gsap.to('[data-cta]', { yPercent: 130, duration: 0.9, ease: 'breath' }),
+        onLeaveBack: () => gsap.to('[data-cta]', { yPercent: 0, duration: 1.1, ease: 'breath' }),
+      })
+    }, root)
+    return () => ctx.revert()
+  }, [reduced])
+
+  const onPhase = (v: number) => {
+    if (pulse.current) {
+      pulse.current.style.transform = `scale(${0.72 + v * 0.5})`
+      pulse.current.style.opacity = String(0.4 + v * 0.5)
+    }
+  }
+
+  return (
+    <div
+      ref={root}
+      dir={t.dir}
+      lang={lang}
+      className="relative min-h-[100dvh]"
+      style={{
+        background: PAPER,
+        color: INK,
+        fontFamily:
+          lang === 'ar'
+            ? "'IBM Plex Sans Arabic', system-ui, sans-serif"
+            : "'IBM Plex Sans Arabic', 'Archivo', system-ui, sans-serif",
+      }}
+    >
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'radial-gradient(120% 70% at 50% 18%, #fdfaf3 0%, #f6f2e9 46%, #ece7d9 100%)',
+        }}
+      />
+      <div ref={canvasWrap} className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[68dvh]">
+        {use3D ? (
+          <Suspense fallback={null}>
+            <Canvas
+              frameloop={loop}
+              dpr={dprCap()}
+              gl={{ antialias: true, alpha: true }}
+              camera={{ fov: 34, position: [0, 0, 6.3] }}
+            >
+              <Breath progress={progress} onPhase={onPhase} />
+            </Canvas>
+          </Suspense>
+        ) : (
+          <StillForm />
+        )}
+      </div>
+
+      <div className="relative z-20">
+        <header
+          className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 pb-5 pt-[calc(0.9rem+var(--safe-t))]"
+          style={{
+            background: 'linear-gradient(180deg, #f6f2e9 0%, rgba(246,242,233,0.86) 55%, rgba(246,242,233,0) 100%)',
+            paddingInlineStart: 'calc(1.25rem + var(--safe-l))',
+            paddingInlineEnd: 'calc(1.25rem + var(--safe-r))',
+          }}
+        >
+          <Link
+            to="/"
+            className="-m-3 flex min-h-[44px] items-center p-3 text-[17px] tracking-tight"
+            style={{ fontFamily: lang === 'ar' ? undefined : "'Fraunces', serif" }}
+          >
+            {t.brand}
+          </Link>
+          <div className="flex items-center gap-1 text-[11px]">
+            {(['en', 'ar'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setLang(l)}
+                aria-pressed={lang === l}
+                className={`min-h-[44px] min-w-[44px] px-2 font-mono uppercase tracking-[0.2em] transition-colors duration-700 ${
+                  lang === l ? 'text-[#2a2c27]' : 'text-[#2a2c27]/35'
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        <section className="relative flex min-h-[100dvh] flex-col justify-end px-5 pb-[calc(7rem+var(--safe-b))]">
+          <p
+            data-hero-slow
+            className="absolute inset-x-5 top-[calc(4rem+var(--safe-t))] font-mono text-[11px] uppercase tracking-[0.24em] text-[#2a2c27]/50"
+          >
+            {t.kicker}
+          </p>
+
+          <h1
+            data-hero-slow
+            className="text-[16vw] leading-[0.95] tracking-[-0.02em] sm:text-[72px]"
+            style={{ fontFamily: lang === 'ar' ? undefined : "'Fraunces', serif", fontWeight: 300 }}
+          >
+            {t.h1a}
+            <br />
+            <em className="not-italic" style={{ color: SAGE }}>
+              {t.h1b}
+            </em>
+          </h1>
+          <p data-hero-slow className="mt-6 max-w-[34ch] text-[15.5px] leading-[1.65] text-[#2a2c27]/70">
+            {t.lede}
+          </p>
+          <div data-hero-slow className="mt-8 flex items-center gap-3">
+            <span className="grid h-6 w-6 place-items-center">
+              <span
+                ref={pulse}
+                className="block h-3 w-3 rounded-full"
+                style={{ background: SAGE, transition: 'none' }}
+              />
+            </span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#2a2c27]/50">
+              {t.breathLabel}
+            </span>
+          </div>
+        </section>
+
+        <span data-after-hero />
+
+        <Panel k={t.s1k} title={t.s1t} body={t.s1b} lang={lang} />
+        <Panel k={t.s2k} title={t.s2t} body={t.s2b} lang={lang} align="end" />
+        <Panel k={t.s3k} title={t.s3t} body={t.s3b} lang={lang} />
+
+        <section ref={bookRef} className="relative px-5 pb-[calc(7rem+var(--safe-b))] pt-[10dvh]">
+          <div data-slow>
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em]" style={{ color: SAGE }}>
+              {t.bookK}
+            </p>
+            <h2
+              className="mt-3 text-[13vw] leading-[1] tracking-[-0.02em] sm:text-[56px]"
+              style={{ fontFamily: lang === 'ar' ? undefined : "'Fraunces', serif", fontWeight: 300 }}
+            >
+              {t.bookT}
+            </h2>
+            <p className="mt-4 max-w-[34ch] text-[15px] leading-[1.65] text-[#2a2c27]/65">
+              {t.bookB}
+            </p>
+          </div>
+          <div data-slow className="mt-8 border border-[#2a2c27]/10 bg-[#fbf8f1] p-5">
+            <Booking key={lang} lang={lang} />
+          </div>
+          <p className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-[#2a2c27]/40">
+            {t.footer}
+          </p>
+        </section>
+      </div>
+
+      <div
+        data-cta
+        className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.9rem+var(--safe-b))] pt-3"
+        style={{
+          background: 'linear-gradient(0deg, #f6f2e9 62%, rgba(246,242,233,0) 100%)',
+          paddingInlineStart: 'calc(1rem + var(--safe-l))',
+          paddingInlineEnd: 'calc(1rem + var(--safe-r))',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() =>
+            bookRef.current?.scrollIntoView({
+              behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+              block: 'start',
+            })
+          }
+          className="flex min-h-[54px] w-full items-center justify-between px-5 text-[15px] text-[#f6f2e9]"
+          style={{ background: SAGE }}
+        >
+          <span>{t.bookT}</span>
+          <svg viewBox="0 0 24 24" className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M5 12h13M12 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Panel({
+  k,
+  title,
+  body,
+  lang,
+  align = 'start',
+}: {
+  k: string
+  title: string
+  body: string
+  lang: Lang
+  align?: 'start' | 'end'
+}) {
+  return (
+    <section className="relative flex min-h-[86dvh] flex-col justify-end px-5 pb-[16dvh]">
+      <div
+        data-slow
+        className={align === 'end' ? 'ms-auto max-w-[32ch] text-end' : 'max-w-[32ch]'}
+      >
+        <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#2a2c27]/45">{k}</p>
+        <h2
+          className="mt-3 text-[11vw] leading-[1.02] tracking-[-0.02em] sm:text-[46px]"
+          style={{ fontFamily: lang === 'ar' ? undefined : "'Fraunces', serif", fontWeight: 300 }}
+        >
+          {title}
+        </h2>
+        <p className="mt-4 text-[15px] leading-[1.68] text-[#2a2c27]/70">{body}</p>
+      </div>
+    </section>
+  )
+}
+
+/** No-WebGL still. The same form, held at the top of an exhale. */
+function StillForm() {
+  return (
+    <svg viewBox="0 0 390 560" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="cl-b" cx="38%" cy="32%" r="72%">
+          <stop offset="0" stopColor="#c3cdb4" />
+          <stop offset="0.6" stopColor="#8b9b81" />
+          <stop offset="1" stopColor="#5d6f58" />
+        </radialGradient>
+      </defs>
+      <path
+        d="M195 112 C268 112 322 168 322 246 C322 322 268 384 196 384 C122 384 68 322 68 246 C68 168 122 112 195 112 Z"
+        fill="url(#cl-b)"
+      />
+    </svg>
+  )
+}

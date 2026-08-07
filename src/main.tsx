@@ -8,6 +8,10 @@ import Directory from './Directory'
 registerEases()
 
 const Commerce = lazy(() => import('./sites/commerce/Commerce'))
+const Clinic = lazy(() => import('./sites/clinic/Clinic'))
+const Estate = lazy(() => import('./sites/estate/Estate'))
+const Restaurant = lazy(() => import('./sites/restaurant/Restaurant'))
+const Auto = lazy(() => import('./sites/auto/Auto'))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,6 +20,10 @@ createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route path="/" element={<Directory />} />
           <Route path="/commerce" element={<Commerce />} />
+          <Route path="/clinic" element={<Clinic />} />
+          <Route path="/estate" element={<Estate />} />
+          <Route path="/restaurant" element={<Restaurant />} />
+          <Route path="/automotive" element={<Auto />} />
         </Routes>
       </Suspense>
     </HashRouter>
