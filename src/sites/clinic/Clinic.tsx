@@ -8,6 +8,7 @@ import { COPY, type Lang } from './copy'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
 import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import { PhotoBand, PhotoCredits } from '../../ui/Photo'
 import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -261,6 +262,15 @@ export default function Clinic() {
           </p>
         </section>
 
+        <PhotoBand
+          src="clinic/room.jpg"
+          alt={lang === 'ar' ? 'غرفة الفحص' : 'The consulting room'}
+          t={tk}
+          kicker={t.s2k}
+          title={t.s2t}
+          body={t.s2b}
+        />
+
         <Reviews
           t={tk}
           title={t.revTitle}
@@ -280,6 +290,7 @@ export default function Clinic() {
         legal={t.legal}
         newsletterLabel={t.nlLabel}
         newsletterCta={t.nlCta}
+        extra={<PhotoCredits t={tk} prefix="clinic/" />}
       />
 
       <div

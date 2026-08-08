@@ -9,3 +9,5 @@ shots/
 /*.png
 dbg.mjs
 tsconfig.tsbuildinfo
+assets/candidates/
+assets/sheet.png

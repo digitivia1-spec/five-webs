@@ -1,0 +1,26 @@
+[
+  {
+    "slot": "rst-01",
+    "n": 0,
+    "file": "assets/candidates/rst-01-0.jpg",
+    "title": "KashgarNaan",
+    "author": "User:Doron",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File%3AKashgarNaan.jpg",
+    "w": 1600,
+    "h": 1322,
+    "kb": 339
+  },
+  {
+    "slot": "rst-01",
+    "n": 1,
+    "file": "assets/candidates/rst-01-1.jpg",
+    "title": "Naan Bakery Ladakh",
+    "author": "SlartibErtfass der bertige",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File%3ANaan%20Bakery%20Ladakh.jpg",
+    "w": 1600,
+    "h": 1200,
+    "kb": 758
+  }
+]

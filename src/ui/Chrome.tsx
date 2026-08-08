@@ -175,7 +175,9 @@ export function Footer({
   socials,
   newsletterLabel = 'Get the occasional email',
   newsletterCta = 'Join',
+  extra,
 }: {
+  extra?: React.ReactNode
   t: Theme
   wordmark: string
   cols: FooterCol[]
@@ -311,6 +313,7 @@ export function Footer({
           </a>
         ))}
       </div>
+      {extra}
     </footer>
   )
 }

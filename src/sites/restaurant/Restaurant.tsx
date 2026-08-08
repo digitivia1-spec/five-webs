@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Material from './Material'
 import Food from './Food'
 import Plate, { useFoodPhotos } from './Plate'
+import { PhotoCredits } from '../../ui/Photo'
 import { DISHES, RCOPY } from './dishes'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import {
@@ -551,6 +552,7 @@ export default function Restaurant() {
         }
         newsletterLabel={lang === 'ar' ? 'رسالة حين تتغير القائمة' : 'One note when the list changes'}
         newsletterCta={lang === 'ar' ? 'اشترك' : 'Join'}
+        extra={<PhotoCredits t={tk} prefix="food/" />}
       />
 
       <div

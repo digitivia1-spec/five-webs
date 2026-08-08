@@ -18,6 +18,7 @@ import { createSpin, useSpinDrag, nudge, type Spin } from './spin'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
 import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import { PhotoBand, PhotoCredits } from '../../ui/Photo'
 import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
@@ -310,6 +311,15 @@ export default function Commerce() {
         />
         <SpecSheet />
         <LookSection look={look} setLook={setLook} paint={paint} />
+        <PhotoBand
+          src="commerce/desk.jpg"
+          alt="In use"
+          t={T}
+          kicker="In use"
+          title="Where they end up"
+          body="On a desk, plugged in, for eight hours at a time. That is the whole use case and everything about them was decided by it."
+        />
+
         <Reviews
           t={T}
           title="What people wrote back"
@@ -371,6 +381,7 @@ export default function Commerce() {
         legal={['© 2026 Kiln Audio', 'Privacy', 'Terms', 'Cookies', 'Accessibility', 'VAT GB 442 8871 03']}
         newsletterLabel="One email when something changes. Not often."
         newsletterCta="Sign up"
+        extra={<PhotoCredits t={T} prefix="commerce/" />}
       />
 
       <BuyBar onAdd={onAdd} look={LOOKS[look].key} />

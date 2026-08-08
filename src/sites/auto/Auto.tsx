@@ -8,6 +8,7 @@ import { FINISHES } from './finishes'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
 import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import { Photo, PhotoBand, PhotoCredits, usePhoto } from '../../ui/Photo'
 import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
@@ -42,6 +43,7 @@ export default function Auto() {
   const pad = useRef<HTMLDivElement>(null)
   const strip = useRef<HTMLDivElement>(null)
   const [live, setLive] = useState(false)
+  const hasCar = usePhoto('car/hero.jpg')
   const configSection = useRef<HTMLElement>(null)
 
   useSmoothScroll()
@@ -192,6 +194,29 @@ export default function Auto() {
             'radial-gradient(120% 70% at 50% 34%, #24272b 0%, #17191c 45%, #101113 100%)',
         }}
       />
+      {/* If a real car photograph exists it becomes the room the wheel sits in.
+          The wheel stays 3D because the wheel is the thing you configure. */}
+      {hasCar && (
+        <div className="pointer-events-none fixed inset-0 z-0">
+          <Photo
+            src="car/hero.jpg"
+            alt="The car these are fitted to"
+            t={T}
+            ratio="auto"
+            grade={0.3}
+            parallax={0}
+            className="h-full w-full"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(18,19,21,0.86) 0%, rgba(18,19,21,0.3) 34%, rgba(18,19,21,0.55) 66%, #121315 100%)',
+            }}
+          />
+        </div>
+      )}
+
       <div className="pointer-events-none fixed inset-0 z-0">
         {use3D ? (
           <Suspense fallback={<StillWheel accent={f.accent} />}>
@@ -418,6 +443,15 @@ export default function Auto() {
           ]}
         />
 
+        <PhotoBand
+          src="car/detail.jpg"
+          alt="Fitted"
+          t={T}
+          kicker="Fitted"
+          title="On the car"
+          body="Thirty four dealers will mount and balance these without arguing about it. Send us the model, year and brake package and we will name the two nearest you."
+        />
+
         <Reviews
           t={T}
           title="From owners"
@@ -482,6 +516,7 @@ export default function Auto() {
         legal={['© 2026 Torque Forged', 'TÜV 4471-A', 'Privacy', 'Terms', 'Warranty terms']}
         newsletterLabel="We email when a finish is added or retired"
         newsletterCta="Notify"
+        extra={<PhotoCredits t={T} prefix="car/" />}
       />
 
       <div

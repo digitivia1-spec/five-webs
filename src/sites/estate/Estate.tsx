@@ -7,6 +7,7 @@ import { FLOORS } from './plans'
 import { useSmoothScroll, useScrollTriggerCleanup } from '../../lib/smooth'
 import { canRender3D, dprCap, perfTier, prefersReducedMotion } from '../../lib/device'
 import { Cursor, Faq, Footer, Header, Marquee, Reviews, Stats } from '../../ui/Chrome'
+import { PhotoBand, PhotoCredits } from '../../ui/Photo'
 import type { Theme } from '../../ui/theme'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -358,6 +359,15 @@ export default function Estate() {
           </ul>
         </section>
 
+        <PhotoBand
+          src="estate/facade.jpg"
+          alt="The completed facade"
+          t={T}
+          kicker="Built"
+          title="Lime render, anodised frames"
+          body="The envelope is two materials and one detail, repeated nine times. It was chosen because it can be repaired by anyone with a trowel in thirty years."
+        />
+
         <Availability />
 
         <Stats
@@ -432,6 +442,7 @@ export default function Estate() {
         legal={['© 2026 Section', 'Fair housing notice', 'Standard operating procedures', 'Privacy', 'Terms']}
         newsletterLabel="We write when a plate is released, not otherwise"
         newsletterCta="Notify me"
+        extra={<PhotoCredits t={T} prefix="estate/" />}
       />
 
       {/* floor rail: trailing edge, lower half, one thumb */}
